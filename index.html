@@ -588,9 +588,10 @@ function buildCity(L){
     h*=rnd(.5,1.95)*(r01()<.13?rnd(1.5,2.3):1);
     d.position.set(s*(near?rnd(L.bankX||80,(L.bankX||80)+40):rnd((L.bankX||80)+40,300)), h/2+2, rnd(-260,L.len+520));
     d.rotation.set(0,rnd(-.25,.25),0); d.scale.set(w,h,dep); d.updateMatrix();
-    if(i>0 && r01()<0.55) roofs.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
+    const bX=d.position.x, bZ=d.position.z, bH=h, bW=w, bD=dep;
+    if(i>0 && r01()<0.55) roofs.push({x:bX,z:bZ,h:bH,w:bW,dep:bD,rot:d.rotation.y});
     /* r94: نتوءات هندسية — بلاطات بلكون ٢٦سم على الوش القريب كل دورين */
-    if(near){ const fl=Math.floor(h/9); for(let f=2;f<fl;f+=2) bals.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); for(let f=3;f<fl;f+=2) sills.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); }
+    if(near){ const fl=Math.floor(h/9); for(let f=2;f<fl;f+=2) bals.push({x:bX,z:bZ,w:bW,dep:bD,rot:d.rotation.y,y:2+f*9,s:s}); for(let f=3;f<fl;f+=2) sills.push({x:bX,z:bZ,w:bW,dep:bD,rot:d.rotation.y,y:2+f*9,s:s}); }
     let v=i%4; if(v===lastV) v=(v+1+(cr()<.5?1:0))%4; lastV=v;
     const farB=Math.min(1,Math.max(0,(d.position.z-PL.z)/620))*0.75+Math.min(1,Math.max(0,(Math.abs(d.position.x)-(L.bankX||80))/180))*0.25;
     let IM=vI[v], k=vCount[v];
@@ -2387,8 +2388,21 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r115 · 20:46';
+const BUILD='r116 · 20:55';
 window.BUILD=BUILD;
+/* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
+if(/[?&]perf=1/.test(location.search)){ try{
+  const el=document.createElement('div'); el.id='perfTag';
+  el.style.cssText='position:fixed;top:6px;left:6px;z-index:9999;padding:4px 7px;border-radius:8px;background:rgba(0,0,0,.62);color:#8ff0ff;font:700 12px/1.35 ui-monospace,monospace;direction:ltr;pointer-events:none';
+  el.textContent='fps —'; document.body.appendChild(el);
+  let ts=[], last=performance.now();
+  const tick=(t)=>{ ts.push(t-last); last=t; if(ts.length>120) ts.shift(); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  setInterval(()=>{ if(ts.length<3) return; const a=ts.slice().sort((x,y)=>x-y);
+    const med=a[Math.floor(a.length/2)], p90=a[Math.floor(a.length*0.9)];
+    el.textContent='fps '+Math.round(1000/med)+' · p10 '+Math.round(1000/p90)+' · '+Math.round(med)+'ms';
+  },900);
+}catch(e){} }
 try{ console.log('ملك النهر — '+BUILD); const mt=document.createElement('meta'); mt.name='build'; mt.content=BUILD; document.head.appendChild(mt); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */
 (function(){
@@ -2500,7 +2514,7 @@ function simHash(seed,steps){
     return {hash:h>>>0,steps:i,phase:G.phase,hp:+G.hp.toFixed(2),score:G.score,samples:tr.length,head:tr.slice(0,3)};
   } finally { Math.random=rnd0; }
 }
-Object.assign(window.__api,{facadeSig:()=>window.__fSig,hudAudit,lampAudit,teachTest,simHash,teach,resetTeach,TEACH_KEYS,
+Object.assign(window.__api,{get renderer(){return renderer;},facadeSig:()=>window.__fSig,hudAudit,lampAudit,teachTest,simHash,teach,resetTeach,TEACH_KEYS,
   get TEACH_LOG(){return TEACH_LOG;}, get TAUGHT(){return TAUGHT;}});
 if(SIM){ try{ runSim(); }catch(e){ window.__sim={ok:false,error:String(e&&e.stack||e)}; } }
 </script>

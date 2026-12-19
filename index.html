@@ -403,12 +403,19 @@ function initGL(){
   };
   GL.size();
   renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+  /* r125: سقف دقة الرسم — ?pr= للتجربة، الافتراضي 1.25 (رسم أقل من دقة الشاشة بحاجة بسيطة) */
+  const PRQ=(function(){ const q=new URLSearchParams(location.search).get('pr'); const v=q?parseFloat(q):1.25;
+    return (isFinite(v)&&v>0.5&&v<=3)?v:1.25; })();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PRQ));
   renderer.setSize(GL.w,GL.h,false);
   renderer.setClearColor(0x0a2233,1);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=(new URLSearchParams(location.search).get('sh')!=='0'); renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  /* r125: خريطة الظل كانت بتترسم كل إطار (~٤٠ مللي) والشمس والمباني ساكنة.
+     بقت بتترسم عند تحميل المرحلة وبس + لما الزعيم يظهر. */
+  renderer.shadowMap.autoUpdate=false;
+  window.__shadowDirty=function(){ renderer.shadowMap.needsUpdate=true; };
   scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),190,1240);
   scene.add(worldRoot);
   camera=new THREE.PerspectiveCamera(70,GL.w/GL.h,1,1600);
@@ -1903,7 +1910,7 @@ function spawnBoss(opt){
   /* الزعيم قتال فردي: اللي فاضل من عاديين بيسيبوا الساحة قبل ما يظهر */
   for(let i=EN.length-1;i>=0;i--){ const m=EN[i]; if(m.kind==='boss')continue;
     if(m.shadow){scene.remove(m.shadow);m.shadow=null;} if(m.mesh)scene.remove(m.mesh); EN.splice(i,1); }
-  EN.push(e); G.boss=e; G.hover=true;
+  EN.push(e); G.boss=e; G.hover=true; if(window.__shadowDirty) window.__shadowDirty();
   $('bossWrap').classList.add('on'); $('bossName').textContent=L.boss.name;
   G.bossWarn=2.4; toast('الزعيم جاي!',1.8,true); Snd.warn(); teach('boss','الزعيم جاي — خليك بتتحرك',2.6); return e;
 }
@@ -2091,6 +2098,7 @@ function startLevel(i){
     if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   L.__i=i; DECO_STREAM=true; try{ buildWorld(L); } finally { DECO_STREAM=false; }
+  if(window.__shadowDirty) window.__shadowDirty();
   G.beat22=false; G.beat35=false; G.lvlSnap={score:G.score,wpn:G.wpn,bombs:G.bombs};
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
@@ -2508,7 +2516,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r124 · 22:55';
+const BUILD='r125 · 23:25';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

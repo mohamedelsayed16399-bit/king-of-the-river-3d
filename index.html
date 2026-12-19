@@ -543,6 +543,10 @@ function makeWater(){
         float lat2=lat+wob+(n4.g-0.5)*7.0+(n5.r-0.5)*3.0;   /* r119: كسر تماثل العمود — مش مرآة */
         /* r119: بنية اللمعة زي ما هي، بس مضروبة في كسّارة ضوضاء — النقش المنتظم ميبانش كشبكة */
         /* r123: تحوير الطور — كل محور بيتزحزح بموجة التاني، فالنقش المنتظم (الشبكة) مايتكوّنش */
+        /* r126: اللمعة بتتحسب جوّه عمود الشمس بس — برّه العمود cmask≈0 والنتيجة صفر،
+           وده بيوفّر ~٦ sin + قراءات ضوضاء لكل بكسل في معظم الشاشة. */
+        float sunCol=0.0;
+        if(cmask>0.015){
         float wpA=sin(lat2*0.31)*1.7+sin(along*0.11)*0.9;
         float wpB=sin(along*0.13)*2.3+sin(lat2*0.07)*1.1;
         /* r123: اللمعة نفسها بقت من الضوضاء مش من ضرب موجتين — ضرب موجتين هو اللي كان بيعمل الشبكة.
@@ -558,7 +562,8 @@ function makeWater(){
         brk*=0.72+0.28*sin(along*0.043-t*0.5);
         brk+=0.30*cmask*cmask;
         brk+=0.28*smoothstep(0.60,0.95,n5.g*n3.r*1.6);
-        float sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
+        sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
+        }
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
         col+=vec3(1.0,0.96,0.88)*sunCol*2.0;
@@ -2516,7 +2521,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r125 · 23:25';
+const BUILD='r126 · 23:50';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

@@ -165,6 +165,9 @@ const store={
   set(k,v){try{localStorage.setItem('kotr_'+k,JSON.stringify(v))}catch(e){}}
 };
 
+/* عزل اتجاه: الأرقام والإشارات جوه جملة عربية بتتقلب حسب اللي جنبها، فالرقم بيتعزل LTR */
+const ISL=v=>'\u2066'+v+'\u2069';
+
 /* ---------- الصوت: كله مولّد داخل المتصفح، مفيش ملفات ---------- */
 const Snd={ctx:null,master:null,eng:null,on:true,ready:false,
   init(){
@@ -1606,9 +1609,9 @@ function updatePickups(dt){
 }
 function collect(type){
   if(type==='star'){ if(window.__wpnPin){G.score+=350; toast('+350',1);} else if(G.wpn<4){G.wpn++; toast('سلاح أقوى!',1.1);} else {G.score+=350; toast('+350',1);} }
-  else if(type==='hp'){ G.hp=Math.min(G.maxHp,G.hp+26); toast('إصلاح +26',1.1); if(G.hp>30)$('lowFx').style.opacity=0; }
-  else if(type==='shield'){ G.shield=Math.min(60,G.shield+28); toast('درع +28',1.1); }
-  else if(type==='bomb'){ G.bombs=Math.min(4,G.bombs+1); toast('قنبلة +1',1.1); }
+  else if(type==='hp'){ G.hp=Math.min(G.maxHp,G.hp+26); toast('إصلاح '+ISL('+26'),1.1); if(G.hp>30)$('lowFx').style.opacity=0; }
+  else if(type==='shield'){ G.shield=Math.min(60,G.shield+28); toast('درع '+ISL('+28'),1.1); }
+  else if(type==='bomb'){ G.bombs=Math.min(4,G.bombs+1); toast('قنبلة '+ISL('+1'),1.1); }
   updateHUD(true);
 }
 function updateBullets(dt){
@@ -1798,7 +1801,7 @@ function updateHUD(force){
   if(force||hudCache.sc!==sc){ $('score').textContent=sc.toLocaleString('en-US'); hudCache.sc=sc; }
   const hp=Math.round(G.hp);
   if(force||hudCache.hp!==hp){
-    const f=$('hpFill'); f.style.width=hp+'%'; $('hpTxt').textContent='الطاقة '+hp+'%';
+    const f=$('hpFill'); f.style.width=hp+'%'; $('hpTxt').textContent='الطاقة '+ISL(hp+'%');
     f.className=hp<30?'crit':(hp<60?'warn':''); hudCache.hp=hp;
   }
   if(force||hudCache.wpn!==G.wpn){
@@ -1811,7 +1814,7 @@ function updateHUD(force){
   if(force||hudCache.bombs!==G.bombs){ $('bombN').textContent=G.bombs; $('bombBtn').classList.toggle('off',G.bombs<=0); hudCache.bombs=G.bombs; }
   const lv=LEVELS[G.lvl]?LEVELS[G.lvl].name:'';
   if(force||hudCache.lvl!==lv){ $('levelName').textContent=lv; hudCache.lvl=lv; }
-  const cb=G.combo>=2?('سلسلة ×'+(1+Math.floor(G.combo/4)*0.25).toFixed(2)):'';
+  const cb=G.combo>=2?('سلسلة '+ISL('×'+(1+Math.floor(G.combo/4)*0.25).toFixed(2))):'';
   if(force||hudCache.cb!==cb){ $('combo').textContent=cb; hudCache.cb=cb; }
   if(G.boss){ const p=Math.max(0,G.boss.hp/G.boss.maxHp*100); $('bossFill').style.width=p+'%'; }
   const bst=store.get('best',0);
@@ -1833,7 +1836,7 @@ function showStart(){
   G.phase='menu'; $('hud').classList.remove('on');
   hideScreens(); $('scrStart').classList.add('on');
   const b=Math.max(G.best,store.get('best',0));
-  $('bestStart').textContent=b?('أعلى نتيجة: '+b.toLocaleString('en-US')):'';
+  $('bestStart').textContent=b?('أعلى نتيجة: '+ISL(b.toLocaleString('en-US'))):'';
   $('soundAskBtn').textContent='شغّل الصوت';
   if(PL.mesh){ PL.mesh.position.set(0,26,0); }
 }
@@ -1841,7 +1844,7 @@ function showIntro(i){
   G.phase='intro'; hideScreens();
   $('scrIntro').dataset.lvl=i;
   const L=LEVELS[i];
-  $('introTitle').textContent='المرحلة '+(i+1)+' — '+L.name;
+  $('introTitle').textContent='المرحلة '+ISL(i+1)+' — '+L.name;
   $('introSub').textContent=L.sub;
   $('scrIntro').classList.add('on');
 }
@@ -1861,14 +1864,14 @@ function showOver(win){
   /* الوقت الكلي للطلعة، مش وقت آخر مرحلة: 'الوقت' اللي تحت لوحده لازم يبقى وقت اللعبة كلها */
   const tt=Math.max(0,Math.round(G.sumT)), tstr=Math.floor(tt/60)+':'+('0'+(tt%60)).slice(-2);
   $('overStats').innerHTML=
-    '<div><span>النقاط</span><b>'+Math.round(G.score).toLocaleString('en-US')+'</b></div>'+
+    '<div><span>النقاط</span><b>'+ISL(Math.round(G.score).toLocaleString('en-US'))+'</b></div>'+
     (newBest
-      ? '<div class="nbRow"><span>أعلى نتيجة جديدة</span><b class="nb">'+Math.round(G.score).toLocaleString('en-US')+'</b></div>'
-      : '<div><span>أعلى نتيجة</span><b>'+G.best.toLocaleString('en-US')+'</b></div>')+
-    '<div><span>المرحلة</span><b>'+(G.lvl+1)+' / '+LEVELS.length+'</b></div>'+
-    '<div><span>الدقة</span><b>'+acc+'%</b></div>'+
-    '<div><span>ركاب أنقذتهم</span><b>'+G.stats.rescues+'</b></div>'+
-    '<div><span>الوقت</span><b>'+tstr+'</b></div>';
+      ? '<div class="nbRow"><span>أعلى نتيجة جديدة</span><b class="nb">'+ISL(Math.round(G.score).toLocaleString('en-US'))+'</b></div>'
+      : '<div><span>أعلى نتيجة</span><b>'+ISL(G.best.toLocaleString('en-US'))+'</b></div>')+
+    '<div><span>المرحلة</span><b>'+ISL((G.lvl+1)+' / '+LEVELS.length)+'</b></div>'+
+    '<div><span>الدقة</span><b>'+ISL(acc+'%')+'</b></div>'+
+    '<div><span>ركاب أنقذتهم</span><b>'+ISL(G.stats.rescues)+'</b></div>'+
+    '<div><span>الوقت</span><b>'+ISL(tstr)+'</b></div>';
   $('scrOver').classList.add('on');
 }
 
@@ -2035,7 +2038,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r60 · 13:26';
+const BUILD='r61 · 13:31';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

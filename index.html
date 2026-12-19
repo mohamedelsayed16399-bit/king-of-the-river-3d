@@ -184,6 +184,7 @@ const Snd={ctx:null,master:null,eng:null,on:true,ready:false,
   hit(){ this.tone(180,.09,.09,'sawtooth',80); this.noise(.08,.1,900,200); },
   pick(){ this.tone(680,.07,.09,'triangle',960); setTimeout(()=>this.tone(1020,.1,.08,'triangle',1300),60); },
   rescue(){ this.tone(523,.12,.10,'triangle',784); setTimeout(()=>this.tone(784,.14,.10,'triangle',1046),110); setTimeout(()=>this.tone(1046,.2,.08,'triangle',1318),230); },
+  save(){ this.rescue(); setTimeout(()=>this.tone(1568,.16,.075,'triangle',2093),300); setTimeout(()=>this.tone(2093,.30,.055,'sine',1046),430); },
   warn(){ this.tone(420,.18,.12,'square'); setTimeout(()=>this.tone(320,.28,.12,'square'),210); },
   charge(){ this.tone(300,.62,.05,'sawtooth',880); },
   horn(){ this.tone(196,.26,.085,'sawtooth',150); setTimeout(()=>this.tone(155,.34,.075,'sawtooth',118),210); },
@@ -1046,7 +1047,7 @@ function makeRescue(x,z){
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd98a,transparent:true,depthWrite:false}));
   gl.scale.setScalar(6.5); gl.position.y=1.4; g.add(gl);
   g.position.set(x,.55,z); scene.add(g);
-  RESCUE.push({g,arms,beam,core,spike,rim,chev,top,mark,gl,RH,t:rnd(0,6),got:false});
+  RESCUE.push({g,arms,body,head,beam,core,spike,rim,chev,top,mark,gl,RH,t:rnd(0,6),got:false,rock:0});
 }
 function updateRescue(dt){
   for(let i=RESCUE.length-1;i>=0;i--){
@@ -1055,6 +1056,8 @@ function updateRescue(dt){
     r.g.rotation.z=Math.sin(r.t*1.1)*.05;
     const wv=Math.sin(r.t*3.4)*.34;
     r.arms[0].rotation.z=-.55-wv; r.arms[1].rotation.z=.55+wv;
+    if(r.rock>0){ r.rock=Math.max(0,r.rock-dt*1.4);
+      r.g.rotation.z=Math.sin(r.t*17)*.22*r.rock; r.g.rotation.x=Math.sin(r.t*13)*.12*r.rock; }
     const pulse=.5+.5*Math.sin(r.t*2.2);
     /* العمود بيفتح من بعيد ويسيب المكان لما تقرب — وإلا بيبقى حيطة بيضا
        بتغطي الراكب اللي إنت نازل عشانه */
@@ -1091,9 +1094,19 @@ function updateRescue(dt){
       if(Math.sqrt(dx*dx+dy*dy+dz*dz)<19){
         r.got=true; rescueGot++; G.stats.rescues++;
         G.score+=400; G.hp=Math.min(G.maxHp,G.hp+8);
-        toast('أنقذت راكب +400',1.4); Snd.rescue();
-        boom(r.g.position.x,r.g.position.y+1.5,r.g.position.z,.6,true);
-        r.beam.visible=false; r.core.visible=false; r.top.visible=false; r.mark.visible=false; r.gl.visible=false; updateHUD(true);
+        /* الإنقاذ حدث بنفس وزن الخبطة، بس مقلوب: كله طالع لفوق */
+        const px=r.g.position.x, pz=r.g.position.z;
+        boom(px,2.4,pz,1.5,true);
+        for(let q=0;q<18;q++){ const a=Math.random()*TAU, sp=rnd(1.5,6);
+          emit(px,2.4,pz,Math.cos(a)*sp,rnd(9,22),Math.sin(a)*sp,rnd(.5,.95),rnd(16,32),1,.86,.42,7,.97); }
+        ring(px,1.7,pz,13,0xffd98a);
+        floatText('+400',px,6,pz,0xffd166);
+        G.wagT=0; G.shake=Math.max(G.shake,.45); PL.vy=Math.max(PL.vy,4);
+        r.rock=1; if(r.body)r.body.visible=false; if(r.head)r.head.visible=false;
+        for(const a of r.arms)a.visible=false;
+        toast('أنقذت راكب',1.4); Snd.save();
+        r.beam.visible=false; r.core.visible=false; r.top.visible=false; r.mark.visible=false; r.gl.visible=false;
+        r.rim.visible=false; r.spike.visible=false; for(const c of r.chev)c.visible=false; updateHUD(true);
       } else if(r.g.position.z<PL.z-45){ RESCUE.splice(i,1); scene.remove(r.g); }
     } else if(r.g.position.z<PL.z-60){ RESCUE.splice(i,1); scene.remove(r.g); }
   }
@@ -1102,7 +1115,7 @@ function updateRescue(dt){
 /* ---------- اللاعب ---------- */
 const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,kickT:9,
   time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0},
-  boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0};
+  boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0,wagT:9};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
 const EN=[];
 let camPos=new THREE.Vector3(), camLook=new THREE.Vector3(0,26,40);
@@ -1136,7 +1149,10 @@ function updatePlayer(dt){
   /* الجيبة بتبدأ من أقصى رعشة على طول، عشان أول فريم بعد الخبطة يبان */
   const kf=G.kickT<1.2?Math.cos(G.kickT*15)*Math.exp(-G.kickT*4.6):0;
   m.position.set(PL.x,PL.y,PL.z);
-  m.rotation.set(PL.pitch-kf*.30,0,PL.roll+kf*.42);
+  /* رقصة الفرح: لفّة يمين وشمال، عكس رعشة الخبطة اللي بتروح في اتجاه واحد */
+  G.wagT+=dt;
+  const wg=G.wagT<1.0?Math.sin(G.wagT*13)*Math.exp(-G.wagT*3.8)*.34:0;
+  m.rotation.set(PL.pitch-kf*.30,0,PL.roll+kf*.42+wg);
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ const hh=Math.max(0,Math.min(1,(PL.y-9)/53));
@@ -1924,7 +1940,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r43 · 06:04';
+const BUILD='r46 · 06:07';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

@@ -342,6 +342,12 @@ function buildTex(){
 const GL={w:360,h:800,pr:1};
 let renderer,scene,camera,skyMesh,sunSprite,waterMat,cloudGroup;
 const SUN=new THREE.Vector3(-0.40,0.24,0.88).normalize();   // الشمس قدّام شمال، واطية
+/* ميّة النيل بلون المشهد: القاهرة ميّة باردة تحت عمارة، الأقصر دافية، أسوان فاتحة ونقية */
+const WATERP={
+  cairo:{deep:0x05161f, shal:0x0d3f57, fog:0x9c6a52, tint:0x7f93ad},
+  luxor:{deep:0x1d6474, shal:0x46b8b2, fog:0xd99668, tint:0xffd9a8},
+  aswan:{deep:0x389faa, shal:0x86e0d4, fog:0xf0b880, tint:0xd8fff4}
+};
 const SKY_TOP=new THREE.Color(0x18324f), SKY_HOR=new THREE.Color(0xff9d5c), SKY_MID=new THREE.Color(0xb8607a), FOG=new THREE.Color(0xc08060);
 const worldRoot=new THREE.Group();
 
@@ -404,10 +410,10 @@ function makeWater(){
   const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
     uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x155a75)},
-      shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},midc:{value:new THREE.Color(0xb8607a)},fogc:{value:FOG},nrm:{value:TX.waterN}},
+      shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},midc:{value:new THREE.Color(0xb8607a)},fogc:{value:FOG},tint:{value:new THREE.Color(0xffffff)},nrm:{value:TX.waterN}},
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`
-      uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,midc,fogc; uniform sampler2D nrm; varying vec3 vW;
+      uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,midc,fogc,tint; uniform sampler2D nrm; varying vec3 vW;
       mat2 rot2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
       void main(){
         vec2 p=vW.xz;
@@ -482,6 +488,7 @@ function makeWater(){
         col+=vec3(1.0,0.62,0.36)*smoothstep(300.0,950.0,d)*0.10;
         float bank=smoothstep(50.0,60.0,abs(vW.x));
         col=mix(col,vec3(0.28,0.31,0.27),bank*0.55);
+        col*=tint;
         col=mix(col,fogc,smoothstep(220.0,1050.0,d));
         gl_FragColor=vec4(col,1.0);
       }
@@ -1716,7 +1723,12 @@ function startLevel(i){
   G.lvl=i; const L=LEVELS[i];
   SKY_TOP.setHex(L.top); SKY_HOR.setHex(L.hor); SKY_MID.setHex(L.mid);
   if(skyMesh){ skyMesh.material.uniforms.top.value=SKY_TOP; skyMesh.material.uniforms.hor.value=SKY_HOR; skyMesh.material.uniforms.mid.value=SKY_MID; }
-  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR; waterMat.uniforms.topc.value=SKY_TOP; waterMat.uniforms.midc.value=SKY_MID; }
+  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR; waterMat.uniforms.topc.value=SKY_TOP; waterMat.uniforms.midc.value=SKY_MID;
+    const wp=WATERP[L.sky]||WATERP.cairo;
+    waterMat.uniforms.deep.value.setHex(wp.deep); waterMat.uniforms.shal.value.setHex(wp.shal);
+    waterMat.uniforms.fogc.value.setHex(wp.fog);
+    if(wp.tint!==undefined) waterMat.uniforms.tint.value.setHex(wp.tint);
+    if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   buildWorld(L);
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
@@ -2072,7 +2084,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r72 · 14:28';
+const BUILD='r73 · 14:35';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

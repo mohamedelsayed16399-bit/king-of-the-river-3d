@@ -341,7 +341,7 @@ function buildSky(){
 function makeWater(){
   const geo=new THREE.PlaneGeometry(760,12000,1,1);
   const mat=new THREE.ShaderMaterial({
-    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x114a5e)},
+    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x1d5a70)},
       shal:{value:new THREE.Color(0x2f8494)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},fogc:{value:FOG},nrm:{value:TX.waterN}},
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`
@@ -360,15 +360,16 @@ function makeWater(){
         vec3 R=reflect(-V,N);
         float elev=clamp(R.y,0.0,1.0);
         vec3 skyRefl=mix(skyc,topc,pow(elev,0.55));
-        col=mix(col,skyRefl*0.95,fres*0.92);
+        col=mix(col,skyRefl*1.02,0.20+fres*0.80);
         vec3 L=normalize(sun);
         float spec=pow(max(dot(R,L),0.0),180.0);
         float sheen=pow(max(dot(R,L),0.0),10.0);
         col+=vec3(1.0,0.92,0.78)*spec*1.6+vec3(1.0,0.78,0.55)*sheen*0.22;
         float crest=smoothstep(0.60,0.95,n2.x*0.5+0.5)*fade;
         col+=vec3(0.9,0.95,1.0)*crest*0.10;
-        float streak=exp(-abs(vW.x-cam.x)*0.035)*smoothstep(60.0,700.0,d);
-        col+=vec3(1.0,0.66,0.38)*streak*0.30;
+        float streak=exp(-abs(vW.x-cam.x)*0.022)*smoothstep(40.0,620.0,d);
+        col+=vec3(1.0,0.62,0.34)*streak*0.55;
+        col+=vec3(1.0,0.75,0.5)*pow(max(0.0,1.0-abs(vW.x-cam.x)*0.006),3.0)*0.10;
         float bank=smoothstep(50.0,60.0,abs(vW.x));
         col=mix(col,vec3(0.30,0.33,0.28),bank*0.55);
         col=mix(col,fogc,smoothstep(220.0,1050.0,d));
@@ -545,38 +546,53 @@ function buildWorld(L){
 const PLANE={};
 function buildPlane(){
   const g=new THREE.Group();
-  const body=new THREE.MeshLambertMaterial({color:0x3a4d61});
-  const wingM=new THREE.MeshLambertMaterial({color:0x2c3c4d});
-  const dark=new THREE.MeshLambertMaterial({color:0x18222c});
-  const gold=new THREE.MeshLambertMaterial({color:0xd9a441,emissive:0x2a1a02});
-  const glowM=new THREE.MeshBasicMaterial({color:0x7fe6ff});
-  // جسم
-  const fus=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.25,9.5,12),body); fus.rotation.x=Math.PI/2; g.add(fus);
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(.85,4.2,12),body); nose.rotation.x=-Math.PI/2; nose.position.z=6.8; g.add(nose);
-  const spine=new THREE.Mesh(new THREE.BoxGeometry(.9,.5,7),gold); spine.position.set(0,1.0,0); g.add(spine);
-  // كابينة
-  const can=new THREE.Mesh(new THREE.SphereGeometry(1.0,12,10,0,TAU,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0x1f5f7a}));
-  can.position.set(0,.85,2.4); can.scale.set(.85,.95,1.7); g.add(can);
-  // أجنحة مثلثة الشكل
-  [-1,1].forEach(s=>{
-    const w=new THREE.Mesh(new THREE.BoxGeometry(6.6,.26,3.0),wingM);
-    w.position.set(s*4.3,-.05,.6); w.rotation.y=s*0.16; g.add(w);
-    const edge=new THREE.Mesh(new THREE.BoxGeometry(6.5,.16,.34),gold);
-    edge.position.set(s*4.3,.12,2.0); edge.rotation.y=s*0.16; g.add(edge);
-    const tip=new THREE.Mesh(new THREE.BoxGeometry(.34,1.0,1.9),dark); tip.position.set(s*7.5,.35,.2); g.add(tip);
-    const missile=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,2.4,7),dark); missile.rotation.x=Math.PI/2; missile.position.set(s*4.6,-.42,1.0); g.add(missile);
-    const ml=new THREE.Mesh(new THREE.SphereGeometry(.24,6,6),new THREE.MeshBasicMaterial({color:s>0?0x54ff8a:0xff4a4a})); ml.position.set(s*7.6,.55,.2); g.add(ml);
-    const fin=new THREE.Mesh(new THREE.BoxGeometry(.22,1.5,1.6),wingM); fin.position.set(s*1.5,1.15,-4.0); fin.rotation.z=s*0.22; g.add(fin);
+  const skin=new THREE.MeshLambertMaterial({color:0x9db2c6});
+  const skin2=new THREE.MeshLambertMaterial({color:0x7c8fa4});
+  const dark=new THREE.MeshLambertMaterial({color:0x2a3644});
+  const gold=new THREE.MeshLambertMaterial({color:0xe0aa4a,emissive:0x2a1a02});
+  const glass=new THREE.MeshLambertMaterial({color:0x1b4a66,transparent:true,opacity:.9});
+  // بدن بمقدمة مدببة
+  const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.0,8.4,14),skin); fus.rotation.x=Math.PI/2; g.add(fus);
+  const belly=new THREE.Mesh(new THREE.CylinderGeometry(1.16,.5,3.2,14),skin2); belly.rotation.x=Math.PI/2; belly.position.z=-5.6; g.add(belly);
+  const cowl=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.15,1.8,14),skin2); cowl.rotation.x=Math.PI/2; cowl.position.z=4.6; g.add(cowl);
+  const spin=new THREE.Mesh(new THREE.ConeGeometry(.62,1.5,12),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.1; g.add(spin);
+  // مروحة دوّارة
+  const prop=new THREE.Mesh(new THREE.CircleGeometry(3.1,20),new THREE.MeshBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));
+  prop.position.z=5.6; g.add(prop); PLANE.prop=prop;
+  const propG=new THREE.Group(); propG.position.z=5.55; g.add(propG); PLANE.propG=propG;
+  for(let i=0;i<3;i++){ const bl=new THREE.Mesh(new THREE.BoxGeometry(.26,5.6,.12),dark); bl.rotation.z=i*Math.PI/3; propG.add(bl); }
+  // كابينة زجاج
+  const can=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10,0,TAU,0,Math.PI/2),glass);
+  can.position.set(0,.95,2.2); can.scale.set(.9,1.05,2.0); g.add(can);
+  const frame=new THREE.Mesh(new THREE.TorusGeometry(1.02,.09,5,12,Math.PI),dark); frame.position.set(0,.95,2.2); frame.rotation.y=Math.PI/2; g.add(frame);
+  // أجنحة بسماكة وطرف مرفوع
+  [-1,1].forEach(s2=>{
+    const w=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,2.9),skin);
+    w.position.set(s2*3.6,.05,.5); w.rotation.z=-s2*0.10; w.rotation.y=s2*0.13; g.add(w);
+    const lead=new THREE.Mesh(new THREE.BoxGeometry(5.7,.3,.42),gold);
+    lead.position.set(s2*3.6,.12,1.9); lead.rotation.y=s2*0.13; g.add(lead);
+    const tipf=new THREE.Mesh(new THREE.BoxGeometry(.22,1.25,1.7),skin2);
+    tipf.position.set(s2*6.45,.62,.35); tipf.rotation.z=-s2*0.16; g.add(tipf);
+    const pod=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,2.2,8),dark); pod.rotation.x=Math.PI/2; pod.position.set(s2*2.6,-.42,1.1); g.add(pod);
+    // علامة على الجناح (شعار دائري)
+    const mark=new THREE.Mesh(new THREE.CircleGeometry(.72,14),new THREE.MeshBasicMaterial({color:0xe0aa4a}));
+    mark.rotation.x=-Math.PI/2; mark.position.set(s2*4.2,.28,.6); g.add(mark);
+    const mark2=new THREE.Mesh(new THREE.CircleGeometry(.34,12),new THREE.MeshBasicMaterial({color:0x24384a}));
+    mark2.rotation.x=-Math.PI/2; mark2.position.set(s2*4.2,.30,.6); g.add(mark2);
+    const nav=new THREE.Mesh(new THREE.SphereGeometry(.26,6,6),new THREE.MeshBasicMaterial({color:s2>0?0x54ff8a:0xff4a4a}));
+    nav.position.set(s2*6.5,.85,.35); g.add(nav);
   });
-  const stab=new THREE.Mesh(new THREE.BoxGeometry(4.6,.22,1.5),wingM); stab.position.set(0,.35,-4.1); g.add(stab);
-  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.72,.85,1.8,12),dark); eng.rotation.x=Math.PI/2; eng.position.z=-5.2; g.add(eng);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(.66,14),glowM); disc.position.z=-6.0; disc.rotation.y=Math.PI; g.add(disc);
-  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x8fdcff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.75}));
-  flame.scale.set(2.4,2.4,1); flame.position.z=-6.3; g.add(flame);
-  PLANE.flame=flame;
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.3,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.10,depthWrite:false}));
+  // ذيل رأسي وأفقي
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.28,2.9,2.1),skin); fin.position.set(0,1.75,-4.3); g.add(fin);
+  const finTip=new THREE.Mesh(new THREE.BoxGeometry(.3,.9,1.1),gold); finTip.position.set(0,3.05,-4.6); g.add(finTip);
+  const stab=new THREE.Mesh(new THREE.BoxGeometry(4.9,.3,1.5),skin2); stab.position.set(0,.55,-4.4); g.add(stab);
+  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,1.4,10),dark); eng.rotation.x=Math.PI/2; eng.position.z=-5.4; g.add(eng);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.5,12),new THREE.MeshBasicMaterial({color:0x8fe4ff})); disc.position.z=-6.1; disc.rotation.y=Math.PI; g.add(disc);
+  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x8fdcff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.7}));
+  flame.scale.set(1.9,1.9,1); flame.position.z=-6.3; g.add(flame); PLANE.flame=flame;
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.6,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.10,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; PLANE.shadow=shadow;
-  g.scale.setScalar(0.95);
+  g.scale.setScalar(1.0);
   return g;
 }
 
@@ -741,6 +757,7 @@ function updatePlayer(dt){
   const m=PL.mesh; if(!m)return;
   m.position.set(PL.x,PL.y,PL.z);
   m.rotation.set(PL.pitch,0,PL.roll);
+  if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.9+Math.random()*.5; PLANE.flame.scale.set(4.2*f,4.2*f,1); PLANE.flame.material.opacity=.55+Math.random()*.4; }
   if(PLANE.shadow){ PLANE.shadow.position.set(PL.x,1.2,PL.z+4); PLANE.shadow.scale.setScalar(1+ (PL.y-9)/60); }
 }
@@ -805,24 +822,51 @@ function inView(x,y,z,margin){
 }
 function makeEnemyBoat(){
   const g=new THREE.Group();
-  const hull=new THREE.Mesh(new THREE.BoxGeometry(13,2.6,5),new THREE.MeshLambertMaterial({color:0x4b2b25})); hull.position.y=1; g.add(hull);
-  const cab=new THREE.Mesh(new THREE.BoxGeometry(5,2.4,4),new THREE.MeshLambertMaterial({color:0x2f3a44})); cab.position.set(-2,3.2,0); g.add(cab);
-  const tur=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,2.2,8),new THREE.MeshLambertMaterial({color:0x8a2f22})); tur.position.set(2.5,2.6,0); g.add(tur);
-  const bar=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,4.4),new THREE.MeshLambertMaterial({color:0x2a2a2a})); bar.position.set(2.5,3.4,2.2); g.add(bar);
-  const led=new THREE.Mesh(new THREE.SphereGeometry(.4,6,6),new THREE.MeshBasicMaterial({color:0xff5a3c})); led.position.set(-4.4,4.4,0); g.add(led);
+  const wood=new THREE.MeshLambertMaterial({color:0x5a3226}), steel=new THREE.MeshLambertMaterial({color:0x54606c});
+  const red=new THREE.MeshLambertMaterial({color:0x9e2a1c}), dark=new THREE.MeshLambertMaterial({color:0x1e242b});
+  // بدن بمقدمة مدببة
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(13,2.6,5),wood); hull.position.y=1; g.add(hull);
+  const bow=new THREE.Mesh(new THREE.ConeGeometry(2.9,5.2,4),wood); bow.rotation.x=Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(0,1,-6.4); bow.scale.set(1,1,.9); g.add(bow);
+  const stern=new THREE.Mesh(new THREE.BoxGeometry(11,1.8,4.2),wood); stern.position.set(0,1.1,5.6); g.add(stern);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(13.4,.5,5.4),steel); deck.position.y=2.35; g.add(deck);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(13.6,.28,.28),steel); rail.position.set(0,3.1,2.7); g.add(rail);
+  const rail2=rail.clone(); rail2.position.z=-2.7; g.add(rail2);
+  // غرفة قيادة
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(4.4,2.6,4),steel); cab.position.set(-3.4,3.9,0); g.add(cab);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(4.5,1,4.1),new THREE.MeshBasicMaterial({color:0x8fd8ff})); win.position.set(-3.4,4.4,0); g.add(win);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(4.8,.3,4.4),red); roof.position.set(-3.4,5.3,0); g.add(roof);
+  // برج مدفع
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,1.3,10),steel); base.position.set(3.4,3.3,0); g.add(base);
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,4.6),dark); bar.position.set(3.4,3.9,-2.0); g.add(bar);
+  // صاري وكابلات
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,6,6),steel); mast.position.set(0,6,1.6); g.add(mast);
+  [-1,1].forEach(s2=>{ const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,8.6,1.6),new THREE.Vector3(s2*5.5,2.7,-1.6)]);
+    g.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x9fb0bf,transparent:true,opacity:.7}))); });
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.42,6,6),new THREE.MeshBasicMaterial({color:0xff5a3c})); led.position.set(0,8.9,1.6); g.add(led);
   g.userData.led=led;
+  // موجة تحت المقدمة
+  const wake=new THREE.Mesh(new THREE.PlaneGeometry(9,7),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.5,depthWrite:false}));
+  wake.rotation.x=-Math.PI/2; wake.position.set(0,.35,-8.6); g.add(wake);
+  const foam=new THREE.Mesh(new THREE.PlaneGeometry(15,2.4),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
+  foam.rotation.x=-Math.PI/2; foam.position.set(0,.3,9); g.add(foam);
   return g;
 }
 function makeEnemyPlane(){
   const g=new THREE.Group();
-  const body=new THREE.MeshLambertMaterial({color:0x5a2f36}), dark=new THREE.MeshLambertMaterial({color:0x241a1e});
-  const fus=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.2,8,8),body); fus.rotation.x=Math.PI/2; g.add(fus);
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(.9,3.4,8),dark); nose.rotation.x=-Math.PI/2; nose.position.z=-5.4; g.add(nose);
-  const w=new THREE.Mesh(new THREE.BoxGeometry(11,.4,2.6),body); w.position.z=-1; g.add(w);
-  const fin=new THREE.Mesh(new THREE.BoxGeometry(.4,2.6,2),dark); fin.position.set(0,1.5,3.2); g.add(fin);
-  const st=new THREE.Mesh(new THREE.BoxGeometry(4.4,.35,1.6),body); st.position.set(0,.4,3.3); g.add(st);
+  const body=new THREE.MeshLambertMaterial({color:0x7a3a3a}), wing=new THREE.MeshLambertMaterial({color:0x5e2b2b});
+  const dark=new THREE.MeshLambertMaterial({color:0x241a1e}), glass=new THREE.MeshLambertMaterial({color:0x1b3a4a,transparent:true,opacity:.9});
+  const fus=new THREE.Mesh(new THREE.CylinderGeometry(.95,.72,7.4,12),body); fus.rotation.x=Math.PI/2; g.add(fus);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.95,3.4,12),dark); nose.rotation.x=-Math.PI/2; nose.position.z=-5.2; g.add(nose);
+  const can=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8,0,TAU,0,Math.PI/2),glass); can.position.set(0,.7,-1.4); can.scale.set(.85,.95,1.7); g.add(can);
+  [-1,1].forEach(s2=>{
+    const w=new THREE.Mesh(new THREE.BoxGeometry(4.6,.34,2.3),wing); w.position.set(s2*2.8,0,-.6); w.rotation.z=-s2*.12; w.rotation.y=s2*.2; g.add(w);
+    const tipf=new THREE.Mesh(new THREE.BoxGeometry(.18,1.0,1.4),dark); tipf.position.set(s2*5.0,.5,-1.0); g.add(tipf);
+    const nav=new THREE.Mesh(new THREE.SphereGeometry(.2,6,6),new THREE.MeshBasicMaterial({color:s2>0?0xff8a4a:0xff3a2a})); nav.position.set(s2*5.1,.6,-1.0); g.add(nav);
+  });
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.22,2.2,1.6),wing); fin.position.set(0,1.3,3.1); g.add(fin);
+  const stab=new THREE.Mesh(new THREE.BoxGeometry(3.8,.24,1.2),wing); stab.position.set(0,.4,3.2); g.add(stab);
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xff5a2a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
-  gl.scale.set(4,4,1); gl.position.z=4.6; g.add(gl);
+  gl.scale.set(3.2,3.2,1); gl.position.z=4.4; g.add(gl);
   return g;
 }
 function makeBalloon(){
@@ -1069,13 +1113,13 @@ function useBomb(){
   updateHUD(true);
 }
 function updateCamera(dt){
-  const tx=PL.x*.62, ty=PL.y+9.5, tz=PL.z-42;
+  const tx=PL.x*.62, ty=PL.y+7.6, tz=PL.z-33;
   const k=1-Math.pow(.0012,dt);
   camPos.x=lerp(camPos.x,tx,k); camPos.y=lerp(camPos.y,ty,k*1.2); camPos.z=lerp(camPos.z,tz,1-Math.pow(.00003,dt));
   camera.position.set(camPos.x,camPos.y,camPos.z);
   if(G.shake>0.001){ camera.position.x+=rnd(-1,1)*G.shake*1.3; camera.position.y+=rnd(-1,1)*G.shake*1.3; G.shake*=Math.pow(.02,dt); }
   camera.up.set(Math.sin(PL.roll*.42),Math.cos(PL.roll*.42),0);
-  camera.lookAt(PL.x*.85,PL.y+3.2,PL.z+66);
+  camera.lookAt(PL.x*.85,PL.y+2.6,PL.z+58);
   const fov=70+Math.min(8,PL.speed*.06); if(Math.abs(camera.fov-fov)>.2){ camera.fov=lerp(camera.fov,fov,1-Math.pow(.1,dt)); camera.updateProjectionMatrix(); }
 }
 
@@ -1200,7 +1244,7 @@ function updateHUD(force){
   const cb=G.combo>=2?('سلسلة ×'+(1+Math.floor(G.combo/4)*0.25).toFixed(2)):'';
   if(force||hudCache.cb!==cb){ $('combo').textContent=cb; hudCache.cb=cb; }
   if(G.boss){ const p=Math.max(0,G.boss.hp/G.boss.maxHp*100); $('bossFill').style.width=p+'%'; }
-  const bst=Math.max(G.best,G.score);
+  const bst=store.get('best',0);
   if(force||hudCache.best!==bst){ $('best').textContent=bst.toLocaleString('en-US'); hudCache.best=bst; }
 }
 let toastT=0;

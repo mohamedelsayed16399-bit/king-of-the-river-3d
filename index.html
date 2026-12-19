@@ -282,9 +282,20 @@ function buildTex(){
   })();
   TX.facade=tex(128,256,(g,w,h)=>{
     g.fillStyle='#6b7480'; g.fillRect(0,0,w,h);
-    for(let y=8;y<h-6;y+=18) for(let x=6;x<w-6;x+=16){
-      const lit=Math.random(); g.fillStyle=lit>.45?'rgba(255,214,140,'+(0.55+Math.random()*0.45)+')':(lit>.2?'rgba(150,180,210,.3)':'rgba(24,32,42,.85)');
-      g.fillRect(x,y,9,10);
+    /* تفاصيل الوش: شباك بإطار + عتب + بلكونة كل دورين + وحدات تكييف ولافتات */
+    for(let y=8,row=0;y<h-6;y+=18,row++){
+      if(row%2===1){ g.fillStyle='rgba(0,0,0,.30)'; g.fillRect(0,y+13,w,3); g.fillStyle='rgba(255,255,255,.10)'; g.fillRect(0,y+12,w,1); }
+      for(let x=6;x<w-6;x+=16){
+        const lit=Math.random();
+        g.fillStyle='rgba(30,38,48,.55)'; g.fillRect(x-1,y-1,11,12);
+        g.fillStyle=lit>.45?'rgba(255,214,140,'+(0.55+Math.random()*0.45)+')':(lit>.2?'rgba(150,180,210,.3)':'rgba(24,32,42,.85)');
+        g.fillRect(x,y,9,10);
+        g.fillStyle='rgba(255,255,255,.16)'; g.fillRect(x,y,9,1);
+        g.fillStyle='rgba(0,0,0,.22)'; g.fillRect(x+4,y,1,10);
+        g.fillStyle='rgba(240,236,226,.30)'; g.fillRect(x-1,y+10,11,1);
+        if(Math.random()<.10){ g.fillStyle='rgba(200,205,210,.55)'; g.fillRect(x+2,y+7,4,3); }
+        if(Math.random()<.07){ g.fillStyle='rgba(190,60,50,.55)'; g.fillRect(x-1,y+11,11,2); }
+      }
     }
     g.fillStyle='rgba(0,0,0,.35)'; for(let y=0;y<h;y+=64)g.fillRect(0,y,w,2);
   },true);
@@ -2141,7 +2152,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r90 · 16:53';
+const BUILD='r91 · 16:55';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

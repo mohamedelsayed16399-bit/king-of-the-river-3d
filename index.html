@@ -43,7 +43,7 @@ canvas{display:block;width:100%;height:100%}
 #bombBtn .n{font-size:19px;line-height:1}
 #bombBtn.off{opacity:.35}
 #bombBtn:active{transform:scale(.94)}
-#sysBtns{right:12px;bottom:16px;display:flex;gap:8px}
+#sysBtns{position:absolute;right:12px;bottom:16px;display:flex;gap:8px}
 .sq{width:40px;height:40px;border-radius:11px;background:rgba(6,16,28,.7);border:1px solid rgba(120,190,255,.25);display:flex;align-items:center;justify-content:center;font-size:15px;color:#cfe6ff;pointer-events:auto}
 .sq:active{transform:scale(.93)}
 #hitFx{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(255,40,30,.55) 100%);transition:opacity .25s}
@@ -64,7 +64,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 .stats{margin-top:14px;font-size:13px;line-height:1.95;background:rgba(255,255,255,.05);border:1px solid rgba(140,200,255,.16);border-radius:14px;padding:12px 18px;min-width:230px}
 .stats div{display:flex;justify-content:space-between;gap:16px}
 .stats b{color:#ffd479;font-variant-numeric:tabular-nums}
-#loadNote{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:9px;opacity:.35}
+#loadNote{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:9px;color:#cfe6ff;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8);opacity:.75}
 </style>
 </head>
 <body>
@@ -303,6 +303,7 @@ function initGL(){
   renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
   renderer.setSize(GL.w,GL.h,false);
+  renderer.setClearColor(0x0a2233,1);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
   scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),170,980);
@@ -345,9 +346,9 @@ function buildSky(){
 
 /* ---------- النيل ---------- */
 function makeWater(){
-  const geo=new THREE.PlaneGeometry(760,12000,1,1);
+  const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
-    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x0f4a63)},
+    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x155a75)},
       shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},fogc:{value:FOG},nrm:{value:TX.waterN}},
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`
@@ -389,11 +390,14 @@ function makeWater(){
         streak*=smoothstep(0.42,0.72,n3.b*0.5+0.5);
         col+=vec3(1.0,0.70,0.40)*streak*0.55;
         float ripple=smoothstep(0.55,0.95,n4.r)*nearR;
-        col*=1.0+(n4.r-0.5)*0.55*nearR;
-        col+=vec3(0.80,0.90,1.0)*ripple*0.16;
-        float crest=smoothstep(0.86,1.0,n3.g*0.5+0.5)*fade;
-        col+=vec3(0.92,0.96,1.0)*crest*0.06;
-        col=mix(col,deep*0.95,smoothstep(170.0,20.0,d)*0.25);
+        float chop=(n4.r-0.5)*0.9+(n3.g-0.5)*0.4;
+        col*=1.0+chop*nearR*0.5;
+        col+=vec3(0.60,0.78,0.90)*max(0.0,chop)*nearR*0.30;
+        col+=vec3(0.85,0.93,1.0)*ripple*0.26;
+        float crest=smoothstep(0.80,1.0,n3.g*0.5+0.5)*(0.35+0.65*fade);
+        col+=vec3(0.92,0.96,1.0)*crest*0.10;
+        col=mix(col,deep*1.10,smoothstep(170.0,20.0,d)*0.06);
+        col*=1.0+0.55*nearR;
         col+=vec3(1.0,0.62,0.36)*smoothstep(300.0,950.0,d)*0.10;
         float bank=smoothstep(50.0,60.0,abs(vW.x));
         col=mix(col,vec3(0.28,0.31,0.27),bank*0.55);
@@ -401,7 +405,7 @@ function makeWater(){
         gl_FragColor=vec4(col,1.0);
       }
 `,fog:false});
-  const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,4500); waterMat=mat; return m;
+  const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,12000); waterMat=mat; return m;
 }
 
 function matBox(w,h,d,color,opts){ return new THREE.MeshLambertMaterial(Object.assign({color:color},opts||{})); }
@@ -466,15 +470,14 @@ function buildCity(L){
 
 function makeBridge(z){
   const g=new THREE.Group(); g.position.z=z;
-  const conc=new THREE.MeshLambertMaterial({color:0x3a3f47}), light=new THREE.MeshBasicMaterial({color:0xffc27a});
-  const deck=new THREE.Mesh(new THREE.BoxGeometry(160,3,22),conc); deck.position.y=21; g.add(deck);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(160,1.4,1.2),light); rail.position.set(0,22.6,10.4); g.add(rail);
-  const rail2=rail.clone(); rail2.position.z=-10.4; g.add(rail2);
+  const conc=new THREE.MeshLambertMaterial({color:0x6b727c}), light=new THREE.MeshBasicMaterial({color:0xffc27a});
+  const asphalt=new THREE.MeshLambertMaterial({color:0x565c66});
+  /* الكوبري بيعدي فوق مسار الطيران: بنسيب الأبراج والكابلات بس — السطح مبيبانش في الكادر */
   [-1,1].forEach(s=>{
-    const tow=new THREE.Mesh(new THREE.BoxGeometry(9,46,9),conc); tow.position.set(s*74,23,0); g.add(tow);
-    const cap=new THREE.Mesh(new THREE.BoxGeometry(11,2,11),light); cap.position.set(s*74,46,0); g.add(cap);
+    const tow=new THREE.Mesh(new THREE.BoxGeometry(9,116,9),conc); tow.position.set(s*74,58,0); g.add(tow);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(11,2,11),light); cap.position.set(s*74,114,0); g.add(cap);
     for(let i=1;i<=7;i++){ const px=s*(74-i*9.5), h=Math.sqrt(Math.max(1,46*46-(i*9.5)*(i*9.5)));
-      const pts=[new THREE.Vector3(s*74,46,0),new THREE.Vector3(px,22,0)];
+      const pts=[new THREE.Vector3(s*74,114,0),new THREE.Vector3(px,73,0)];
       const geo=new THREE.BufferGeometry().setFromPoints(pts);
       g.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x9fb6cc,transparent:true,opacity:.55})));
     }
@@ -559,8 +562,7 @@ function buildWorld(L){
   worldRoot.add(makeWater());
   worldRoot.add(buildBanks(L));
   worldRoot.add(buildCity(L));
-  const nb=Math.max(1,Math.round(L.len/1300));
-  for(let i=0;i<nb;i++) worldRoot.add(makeBridge(420+i*1250+ (i?rnd(-90,90):0)));
+  /* الجسور اتشالت من مسار الطيران — كانت بتقطع الكادر */
   const makers=[makeFelucca,makeMotorBoat,makeBarge];
   for(let i=0;i<(L.boats||16);i++){
     const o=pick(makers)(), s=Math.random()<.5?-1:1;
@@ -1216,13 +1218,13 @@ function useBomb(){
   updateHUD(true);
 }
 function updateCamera(dt){
-  const tx=PL.x*.62, ty=PL.y+6.4, tz=PL.z-26.5;
+  const tx=PL.x*.80, ty=PL.y+6.4, tz=PL.z-26.5;
   const k=1-Math.pow(.0012,dt);
-  camPos.x=lerp(camPos.x,tx,k); camPos.y=lerp(camPos.y,ty,k*1.2); camPos.z=lerp(camPos.z,tz,1-Math.pow(.00003,dt));
+  camPos.x=lerp(camPos.x,tx,Math.min(1,k*2.6)); camPos.y=lerp(camPos.y,ty,k*1.2); camPos.z=lerp(camPos.z,tz,1-Math.pow(.00003,dt));
   camera.position.set(camPos.x,camPos.y,camPos.z);
   if(G.shake>0.001){ camera.position.x+=rnd(-1,1)*G.shake*1.3; camera.position.y+=rnd(-1,1)*G.shake*1.3; G.shake*=Math.pow(.02,dt); }
   camera.up.set(Math.sin(PL.roll*.42),Math.cos(PL.roll*.42),0);
-  camera.lookAt(PL.x*.85,PL.y+3.0,PL.z+52);
+  camera.lookAt(PL.x*.97,PL.y+3.0,PL.z+52);
   const fov=70+Math.min(8,PL.speed*.06); if(Math.abs(camera.fov-fov)>.2){ camera.fov=lerp(camera.fov,fov,1-Math.pow(.1,dt)); camera.updateProjectionMatrix(); }
 }
 
@@ -1514,7 +1516,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-window.__api={G,PL,EN,BUL,FX,LEVELS,startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
+window.__api={G,PL,EN,BUL,FX,LEVELS,get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 if(SIM){ try{ runSim(); }catch(e){ window.__sim={ok:false,error:String(e&&e.stack||e)}; } }

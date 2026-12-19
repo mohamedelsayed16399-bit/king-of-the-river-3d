@@ -55,6 +55,13 @@ canvas{display:block;width:100%;height:100%}
 #sysBtns{position:absolute;right:12px;bottom:16px;display:flex;gap:8px}
 .sq{width:40px;height:40px;border-radius:11px;background:rgba(6,16,28,.7);border:1px solid rgba(120,190,255,.25);display:flex;align-items:center;justify-content:center;font-size:15px;color:#cfe6ff;pointer-events:auto}
 .sq:active{transform:scale(.93)}
+.sq svg{display:block}
+#muteBtn .x,#pauseBtn .pl{display:none}
+#muteBtn.off .wv{display:none}
+#muteBtn.off .x{display:block}
+#pauseBtn.paused rect{display:none}
+#pauseBtn.paused .pl{display:block}
+.chk{display:inline-block;width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-2px);margin-right:6px;vertical-align:middle}
 #hitFx{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(255,40,30,.55) 100%);transition:opacity .25s}
 #lowFx{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px rgba(255,30,20,.75);transition:opacity .5s}
 #toast{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:22px;font-weight:800;color:#ffe6ad;text-shadow:0 3px 16px rgba(0,0,0,.9),0 0 22px rgba(255,180,80,.55);opacity:0;transition:opacity .3s,transform .3s;transform:scale(.85);pointer-events:none}
@@ -102,8 +109,8 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
     <div id="bossWrap"><div id="bossName">—</div><div id="bossOuter"><div id="bossFill"></div></div></div>
     <div class="btns" id="bombBtn"><div class="n" id="bombN">2</div><div>قنبلة</div></div>
     <div id="sysBtns">
-      <div class="sq" id="muteBtn">♪</div>
-      <div class="sq" id="pauseBtn">❚❚</div>
+      <div class="sq" id="muteBtn"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 9.4h3.6L12 5.6v12.8L7.1 14.6H3.5z" fill="currentColor" stroke="none"/><path class="wv" d="M15.4 8.9a4.6 4.6 0 0 1 0 6.2"/><path class="wv" d="M18.4 6.4a8.6 8.6 0 0 1 0 11.2"/><path class="x" d="M15.6 9.6l5.2 5.2M20.8 9.6l-5.2 5.2"/></svg></div>
+      <div class="sq" id="pauseBtn"><svg viewBox="0 0 24 24" width="19" height="19"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><path class="pl" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></div>
     </div>
     <div id="hitFx"></div><div id="lowFx"></div>
     <div id="toast"></div>
@@ -1764,9 +1771,9 @@ function initInput(){
   $('bombBtn').addEventListener('pointerdown',e=>{e.stopPropagation();useBomb();});
   $('pauseBtn').addEventListener('pointerdown',e=>{e.stopPropagation();togglePause();});
   $('muteBtn').addEventListener('pointerdown',e=>{e.stopPropagation();
-    Snd.on=!Snd.on; Snd.setOn(Snd.on); $('muteBtn').textContent=Snd.on?'♪':'✕'; store.set('sound',Snd.on); });
+    Snd.on=!Snd.on; Snd.setOn(Snd.on); $('muteBtn').classList.toggle('off',!Snd.on); store.set('sound',Snd.on); });
   $('startBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); G.wpn=1; G.hp=G.maxHp; G.score=0; G.bombs=2; resetRunStats(); showIntro(0); });
-  $('soundAskBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); $('soundAskBtn').textContent='الصوت شغّال ✓'; });
+  $('soundAskBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); $('soundAskBtn').innerHTML='<i class="chk"></i>الصوت شغّال'; });
   $('goBtn').addEventListener('click',()=>{ const i=+$('scrIntro').dataset.lvl||0; hideScreens(); startLevel(i); $('hud').classList.add('on'); });
   $('resumeBtn').addEventListener('click',()=>togglePause());
   $('quitBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
@@ -1839,8 +1846,8 @@ function showIntro(i){
   $('scrIntro').classList.add('on');
 }
 function togglePause(){
-  if(G.phase==='play'){ G.phase='pause'; hideScreens(); $('scrPause').classList.add('on'); }
-  else if(G.phase==='pause'){ G.phase='play'; hideScreens(); }
+  if(G.phase==='play'){ G.phase='pause'; hideScreens(); $('scrPause').classList.add('on'); $('pauseBtn').classList.add('paused'); }
+  else if(G.phase==='pause'){ G.phase='play'; hideScreens(); $('pauseBtn').classList.remove('paused'); }
 }
 function showOver(win){
   G.phase=win?'win':'dead';
@@ -1960,7 +1967,7 @@ function boot(){
   PL.mesh=buildPlane(); scene.add(PL.mesh); scene.add(PLANE.shadow);
   buildWorld(LEVELS[0]);
   G.best=store.get('best',0);
-  const s=store.get('sound',true); Snd.on=s; $('muteBtn').textContent=s?'♪':'✕';
+  const s=store.get('sound',true); Snd.on=s; $('muteBtn').classList.toggle('off',!s);
   initInput(); showStart();
   if(!SIM) requestAnimationFrame(loop);
 }
@@ -2028,7 +2035,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r59 · 13:11';
+const BUILD='r60 · 13:26';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

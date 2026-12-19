@@ -108,7 +108,8 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
     <div class="how">
       <b>اسحب</b> بإصبعك على الشاشة تلف وتطلع وتنزل<br>
       <b>الضرب</b> أوتوماتيك — ركّز في المراوغة<br>
-      <b>قنبلة</b> بتمسح اللي حواليك · <b>النجوم</b> بتقوّي سلاحك
+      <b>قنبلة</b> بتمسح اللي حواليك · <b>النجوم</b> بتقوّي سلاحك<br>
+      <b>الراكب</b> اللي على الماية — انزل جمبه وأنقذه
     </div>
     <div class="btn" id="startBtn">ابدأ الطلعة</div>
     <div class="btn ghost" id="soundAskBtn">شغّل الصوت</div>
@@ -182,6 +183,7 @@ const Snd={ctx:null,master:null,eng:null,on:true,ready:false,
   boom(big){ this.noise(big?.75:.34,big?.5:.28,big?1400:1900,70); this.tone(big?70:120,big?.5:.22,.14,'sine',34); },
   hit(){ this.tone(180,.09,.09,'sawtooth',80); this.noise(.08,.1,900,200); },
   pick(){ this.tone(680,.07,.09,'triangle',960); setTimeout(()=>this.tone(1020,.1,.08,'triangle',1300),60); },
+  rescue(){ this.tone(523,.12,.10,'triangle',784); setTimeout(()=>this.tone(784,.14,.10,'triangle',1046),110); setTimeout(()=>this.tone(1046,.2,.08,'triangle',1318),230); },
   warn(){ this.tone(420,.18,.12,'square'); setTimeout(()=>this.tone(320,.28,.12,'square'),210); },
   charge(){ this.tone(300,.62,.05,'sawtooth',880); },
   bomb(){ this.noise(.9,.6,3000,60); this.tone(58,.9,.3,'sine',28); },
@@ -917,9 +919,78 @@ function makePickup(type,x,y,z){
   PICK.list.push({g,type,t:0,on:true,vx:rnd(-1,1),vz:rnd(-2,0)});
 }
 
+/* ---------- راكب على الماية ---------- */
+/* الغرض: سبب حقيقي إن اللاعب ينزل من 26 لـ12. الراكب بيقعد على الماية،
+   ومدى الإنقاذ 15 متر، فمن الارتفاع العادي مستحيل توصله — لازم تنزل. */
+const RESCUE=[]; let rescueTotal=0, rescueGot=0;
+function makeRescue(x,z){
+  const g=new THREE.Group();
+  const woodA=new THREE.MeshLambertMaterial({color:0x6b4a2f,emissive:0x3a2718});
+  const woodB=new THREE.MeshLambertMaterial({color:0x8a6238,emissive:0x46301c});
+  for(let i=0;i<3;i++){ const pl=new THREE.Mesh(new THREE.BoxGeometry(5.8,.34,1.45),i%2?woodB:woodA); pl.position.set(0,0,-1.55+i*1.55); g.add(pl); }
+  /* العوامة برتقالي: اللون الوحيد في اللعبة اللي مالوش معنى خطر ولا مكافأة لمعان،
+     فالعين تلقطه على الماية من بعيد */
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.25,6,14),new THREE.MeshLambertMaterial({color:0xff6a1a,emissive:0x8a3208}));
+  ring.rotation.x=Math.PI/2; ring.position.set(1.7,.52,.3); g.add(ring);
+  const cloth=new THREE.MeshLambertMaterial({color:0xf6efe0,emissive:0x736c5c});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,2.0,.7),cloth); body.position.set(-.5,1.35,0); g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),new THREE.MeshLambertMaterial({color:0xc08a5a,emissive:0x6a4526}));
+  head.position.set(-.5,2.65,0); g.add(head);
+  /* إيدين مرفوعين على شكل V: الشكل اللي يفرّق راكب بيطلب النجدة عن صندوق على الماية */
+  const arms=[];
+  for(const sgn of [-1,1]){
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.26,1.35,.26),cloth);
+    arm.geometry.translate(0,.68,0); arm.position.set(-.5+sgn*.34,2.25,0); arm.rotation.z=sgn*.55; g.add(arm); arms.push(arm);
+  }
+  /* العلامة: عمود طويل يوصل فوق الطيارة، لأنه لو قعد تحتها الطيارة نفسها تغطيه
+     (الكاميرا بتبص في نفس الخط). والقمة فيها نقطة نور تتشاف من آخر النهر. */
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2.6,38,12,1,true),
+    new THREE.MeshBasicMaterial({color:0xffe9b8,transparent:true,opacity:.30,side:THREE.DoubleSide,depthWrite:false}));
+  beam.position.y=19; g.add(beam);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.5,.62,38,8,1,true),
+    new THREE.MeshBasicMaterial({color:0xfff6dc,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+  core.position.y=19; g.add(core);
+  const top=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xfff0c4,transparent:true,depthWrite:false}));
+  top.scale.setScalar(13); top.position.y=38; g.add(top);
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd98a,transparent:true,depthWrite:false}));
+  gl.scale.setScalar(10); gl.position.y=1.6; g.add(gl);
+  g.position.set(x,.55,z); scene.add(g);
+  RESCUE.push({g,arms,beam,core,top,gl,t:rnd(0,6),got:false});
+}
+function updateRescue(dt){
+  for(let i=RESCUE.length-1;i>=0;i--){
+    const r=RESCUE[i]; r.t+=dt;
+    r.g.position.y=.55+Math.sin(r.t*1.6)*.22;
+    r.g.rotation.z=Math.sin(r.t*1.1)*.05;
+    const wv=Math.sin(r.t*3.4)*.34;
+    r.arms[0].rotation.z=-.55-wv; r.arms[1].rotation.z=.55+wv;
+    const pulse=.5+.5*Math.sin(r.t*2.2);
+    /* العمود بيفتح من بعيد ويسيب المكان لما تقرب — وإلا بيبقى حيطة بيضا
+       بتغطي الراكب اللي إنت نازل عشانه */
+    const dz0=r.g.position.z-PL.z;
+    const fade=Math.max(0,Math.min(1,(dz0-26)/55));
+    r.beam.material.opacity=(.22+pulse*.16)*fade;
+    r.beam.scale.set(1+pulse*.10,1,1+pulse*.10);
+    r.core.material.opacity=(.42+pulse*.20)*fade;
+    r.top.material.opacity=.60+pulse*.40;
+    r.top.scale.setScalar(11+pulse*5);
+    r.gl.material.opacity=.55+pulse*.25;
+    if(!r.got){
+      const dx=PL.x-r.g.position.x, dy=PL.y-r.g.position.y, dz=PL.z-r.g.position.z;
+      if(Math.sqrt(dx*dx+dy*dy+dz*dz)<19){
+        r.got=true; rescueGot++; G.stats.rescues++;
+        G.score+=400; G.hp=Math.min(G.maxHp,G.hp+8);
+        toast('أنقذت راكب +400',1.4); Snd.rescue();
+        boom(r.g.position.x,r.g.position.y+1.5,r.g.position.z,.6,true);
+        r.beam.visible=false; r.core.visible=false; r.top.visible=false; r.gl.visible=false; updateHUD(true);
+      } else if(r.g.position.z<PL.z-45){ RESCUE.splice(i,1); scene.remove(r.g); }
+    } else if(r.g.position.z<PL.z-60){ RESCUE.splice(i,1); scene.remove(r.g); }
+  }
+}
+
 /* ---------- اللاعب ---------- */
 const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,
-  time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0},
+  time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0},
   boss:null,bossWarn:0,hover:false,over:false};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
 const EN=[];
@@ -1223,6 +1294,9 @@ function makeBossCues(){
   scene.add(glow); scene.add(ring); scene.add(line);
   return {glow,ring,line};
 }
+/* ميزانية رد الفعل: من 0.7 ثانية نشوف ونقرر ونحرّك إيدينا على موبايل،
+   بين 250 و400 مللي للانتباه والرد، فالباقي للاعب 300–450 مللي، والطور الأخير
+   0.6 ثانية يسيبه 200–350. أي تقصير في أي رقم من دول لازم يتحسب هنا. */
 function startTel(e,pattern){
   e.tel={p:pattern,t:0,dur:pattern===3?0.85:(e.phase===2?0.6:0.7)};
   Snd.charge();
@@ -1419,6 +1493,9 @@ function startLevel(i){
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
     if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); } }
   while(PICK.list.length){ const p=PICK.list.pop(); scene.remove(p.g); }
+  while(RESCUE.length){ const r=RESCUE.pop(); scene.remove(r.g); }
+  rescueTotal=0; rescueGot=0;
+  for(let k=0;k<3;k++){ makeRescue(rnd(-38,38), L.len*(0.20+0.27*k)+rnd(-60,60)); rescueTotal++; }
   for(const b of BUL.p)b.on=false; for(const b of BUL.e)b.on=false;
   $('bossWrap').classList.remove('on');
   camPos.set(0,PL.y+7,-15); camera.position.copy(camPos);
@@ -1562,6 +1639,7 @@ function showOver(win){
     '<div><span>أعلى نتيجة</span><b>'+G.best.toLocaleString('en-US')+'</b></div>'+
     '<div><span>المرحلة</span><b>'+(G.lvl+1)+' / '+LEVELS.length+'</b></div>'+
     '<div><span>الضربات اللي سجلتها</span><b>'+acc+'%</b></div>'+
+    '<div><span>ركاب أنقذتهم</span><b>'+G.stats.rescues+'</b></div>'+
     '<div><span>الوقت</span><b>'+Math.round(G.runT)+'ث</b></div>';
   $('scrOver').classList.add('on');
 }
@@ -1612,7 +1690,7 @@ function step(dt){
     keySteer();
     if(G.bot&&G.phase==='play')botThink();
     if(G.phase==='play'){
-      updatePlayer(dt); updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateSpawner(dt); G.runT+=dt;
+      updatePlayer(dt); updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateRescue(dt); updateSpawner(dt); G.runT+=dt;
     }
     updateCamera(dt);
   } else if(G.phase==='menu'||G.phase==='intro'||G.phase==='clear'||G.phase==='pause'){
@@ -1672,6 +1750,11 @@ function botThink(){
     if(dz>-15&&dz<55){ if(Math.abs(e.x-PL.x)<e.r+14) dx0-=Math.sign(e.x-PL.x||1)*1.8;
       if(Math.abs(e.y-PL.y)<e.r+10) dy0-=Math.sign(e.y-PL.y||1)*1.2; } }
   let tx=0, ty=26;
+  /* البوت بينزل للراكب — من غير كده السيم يعدّي الميكانيكا وميشوفهاش */
+  let nearR=null, nearD=1e9;
+  for(const r of RESCUE){ if(r.got)continue; const dz=r.g.position.z-PL.z;
+    if(dz<8||dz>320)continue; if(dz<nearD){nearD=dz;nearR=r;} }
+  if(nearR&&nearD<200){ tx=nearR.g.position.x; ty=12; }
   if(G.boss){ tx=clamp(G.boss.x*0.25,-20,20); }
   INPUT.steer.x=clamp((tx-PL.x)/22+dx0,-1,1);
   INPUT.steer.y=clamp((ty-PL.y)/16+dy0,-1,1);
@@ -1690,14 +1773,15 @@ function runSim(){
     if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; G.stats.dmg=0; }
     startLevel(i);
     if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; }
-    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn};
+    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn,rescues:G.stats.rescues};
     let steps=0,bT=0; const max=60*420;
     while((G.phase==='play'||G.phase==='dying')&&steps<max){ if(G.boss&&!bT)bT=steps/60; botThink(); step(1/60); steps++; }
     const shots=G.stats.shots-s0.shots, hits=G.stats.hits-s0.hits;
     const L={lvl:i+1,name:LEVELS[i].name,timeSec:+(steps/60).toFixed(1),
       shots:shots,hits:hits,acc:shots?Math.round(hits/shots*100):0,
       dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),hp0:Math.round(s0.hp),wpn0:s0.wpn,bombs:G.stats.bombs-s0.bombs,bossAt:+bT.toFixed(1),
-      won:(G.phase==='clear'||G.phase==='win'||G.phase==='dying'),bossHP:0};
+      won:(G.phase==='clear'||G.phase==='win'||G.phase==='dying'),bossHP:0,
+      rescues:G.stats.rescues-s0.rescues,rescueTotal:rescueTotal};
     out.levels.push(L); out.total+=L.timeSec;
     if(!L.won){ out.ok=false; out.failAt=i+1; break; }
     EN.length=0; PICK.list.length=0; G.phase='intro';
@@ -1713,10 +1797,10 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r33 · 05:35';
+const BUILD='r34 · 05:40';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
-window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
+window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 if(SIM){ try{ runSim(); }catch(e){ window.__sim={ok:false,error:String(e&&e.stack||e)}; } }

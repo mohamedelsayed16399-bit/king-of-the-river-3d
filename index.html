@@ -145,8 +145,8 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 
   <div class="screen" id="scrPause">
     <h2>توقّف مؤقت</h2>
-    <div class="btn" id="resumeBtn">كمّل</div>
-    <div class="btn ghost" id="quitBtn">من الأول</div>
+    <div class="btn" id="resumeBtn" style="display:block;width:100%;margin-top:24px">كمّل</div>
+    <div class="sub" style="margin-top:14px;opacity:.55;font-size:12px">اللعبة واقفة — مفيش حاجة بتضيع</div>
   </div>
 
   <div class="screen" id="scrOver">
@@ -615,6 +615,12 @@ function buildCity(L){
     if(near||cr()<0.5) shops.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,s:s});
   }
   for(let k=0;k<4;k++){ vI[k].count=vCount[k]; vI[k].instanceMatrix.needsUpdate=true; if(vI[k].instanceColor)vI[k].instanceColor.needsUpdate=true; g.add(vI[k]); }
+  /* r116: بروكسي انعكاس — نسخة مبسطة من المدينة (نداء رسم واحد، بدون خامات ولا أثاث)
+     بدل ما المدينة كلها تترسم تاني تحت المية. الانعكاس في المية داكن ومتقطّع أصلًا. */
+  { const proxy=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0x15110f}),n*2);
+    let pi=0;
+    for(let k=0;k<4;k++) for(let j=0;j<vCount[k];j++){ vI[k].getMatrixAt(j,d.matrix); proxy.setMatrixAt(pi++,d.matrix); }
+    proxy.count=pi; proxy.instanceMatrix.needsUpdate=true; proxy.name='cityProxy'; proxy.frustumCulled=false; g.add(proxy); }
   /* r115: أثاث السطح + واجهة الشارع */
   if(tanks.length){ const tM=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,10),new THREE.MeshLambertMaterial({color:0xd8d4c8}),tanks.length);
     const tC=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,10),new THREE.MeshLambertMaterial({color:0x2e3138}),tanks.length);
@@ -910,7 +916,11 @@ function buildWorld(L){
   const land=buildLandmarks(L); worldRoot.add(land);
   /* انعكاس الضفة والمباني في المية — نسخة مقلوبة تحت مستوى الماء، والمية شفافة شوية فبتشوفها */
   const refl=new THREE.Group(); refl.name='refl'; refl.scale.y=-1.0;
-  [banks,city,land].forEach(src=>{ const c=src.clone(true); c.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ o.material=Array.isArray(o.material)?o.material.map(darkM):darkM(o.material); o.castShadow=false; o.receiveShadow=false; } }); refl.add(c); });
+  const rcl=[];
+  [banks,land,city].forEach(src=>{ const c=src.clone(true); c.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ o.material=Array.isArray(o.material)?o.material.map(darkM):darkM(o.material); o.castShadow=false; o.receiveShadow=false; } }); refl.add(c); rcl.push(c); });
+  /* r117: انعكاس المدينة = بروكسي واحد. النسخة كاملة زي الأول (نفس عدد السحوبات) بس بنخفي كل حاجة غير البروكسي */
+  if(rcl[2]) rcl[2].children.forEach(o=>{ if(o.name!=='cityProxy') o.visible=false; });
+  { const cp0=city.getObjectByName('cityProxy'); if(cp0) cp0.visible=false; }   /* البروكسي للانعكاس بس، مش للكادر الرئيسي */
   worldRoot.add(refl);
 }
 
@@ -2074,10 +2084,10 @@ function initInput(){
   $('resumeBtn').addEventListener('click',()=>togglePause());
   /* الخروج من اللعبة (مكالمة/واتساب/تبديل تطبيق) بيوقف اللعب:
      اللاعب مش المفروض يرجع يلاقي نفسه ميت وهو مكانش بيبص */
-  const autoPause=()=>{ if(G.phase==='play') togglePause(); };
+  const autoPause=()=>{ clearInput(); if(G.phase==='play') togglePause(); };
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) autoPause(); });
+  window.addEventListener('pointercancel',()=>{ INPUT.active=false; INPUT.steer.x=0; INPUT.steer.y=0; });
   window.addEventListener('blur',autoPause);
-  $('quitBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
   $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens();
     /* خلصت النيل كله؟ 'جرّب تاني' معناها من أول النهر، مش من آخر مرحلة */
     if(G.phase==='win'){ G.wpn=1; G.bombs=2; G.score=0; resetRunStats(); resetTeach(); showIntro(0); }
@@ -2092,10 +2102,17 @@ function initInput(){
 }
 function keySteer(){
   const k=INPUT.keys, s=INPUT.steer;
+  if(INPUT.active) return;                    /* اللمس بيكتب steer بنفسه */
   let x=0,y=0;
   if(k['arrowleft']||k['a'])x+=1; if(k['arrowright']||k['d'])x-=1;
   if(k['arrowup']||k['w'])y+=1; if(k['arrowdown']||k['s'])y-=1;
-  if(x||y){ s.x=lerp(s.x,x,.25); s.y=lerp(s.y,y,.25); }
+  /* دايمًا بنسحب ناحية حالة الزراير — لو مفيش زرار مضغوط بنرجع لصفر */
+  s.x=lerp(s.x,x,.25); s.y=lerp(s.y,y,.25);
+  if(Math.abs(s.x)<0.002)s.x=0; if(Math.abs(s.y)<0.002)s.y=0;
+}
+function clearInput(){
+  for(const k in INPUT.keys) INPUT.keys[k]=false;
+  INPUT.active=false; INPUT.steer.x=0; INPUT.steer.y=0;
 }
 
 /* ---------- الواجهة ---------- */
@@ -2168,6 +2185,7 @@ function showIntro(i){
   $('scrIntro').classList.add('on');
 }
 function togglePause(){
+  clearInput();
   if(G.phase==='play'){ G.phase='pause'; hideScreens(); $('scrPause').classList.add('on'); $('pauseBtn').classList.add('paused'); }
   else if(G.phase==='pause'){ G.phase='play'; hideScreens(); $('pauseBtn').classList.remove('paused'); }
 }
@@ -2388,7 +2406,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r116 · 20:58';
+const BUILD='r117 · 21:20';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{
@@ -2434,7 +2452,7 @@ try{ console.log('ملك النهر — '+BUILD); const mt=document.createElemen
   requestAnimationFrame(tick);
   el.textContent='n 0/300';
 })();
-window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
+window.__api={G,PL,EN,BUL,FX,LEVELS,INPUT,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,keySteer,clearInput,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 /* ---------- فحوص مقاسة من جوه الصفحة ---------- */

@@ -1713,7 +1713,8 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r32 · 05:33';
+const BUILD='r33 · 05:35';
+window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },

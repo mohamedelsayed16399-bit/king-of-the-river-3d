@@ -1694,6 +1694,10 @@ function startLevel(i){
   for(const b of BUL.p)b.on=false; for(const b of BUL.e)b.on=false;
   $('bossWrap').classList.remove('on');
   camPos.set(0,PL.y+7,-15); camera.position.copy(camPos);
+  /* أول ٣ ثواني لازم يبقى فيها هدف قدام اللاعب، مش نهر فاضي */
+  spawnEnemy('boat',{dz:105});
+  spawnEnemy('boat',{dz:150});
+  spawnEnemy('plane',{dz:190});
   G.phase='play'; G.runT=0;
   updateHUD(true);
 }
@@ -2014,7 +2018,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r55 · 11:40';
+const BUILD='r56 · 12:54';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

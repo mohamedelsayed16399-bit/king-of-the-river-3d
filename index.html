@@ -186,6 +186,7 @@ const Snd={ctx:null,master:null,eng:null,on:true,ready:false,
   rescue(){ this.tone(523,.12,.10,'triangle',784); setTimeout(()=>this.tone(784,.14,.10,'triangle',1046),110); setTimeout(()=>this.tone(1046,.2,.08,'triangle',1318),230); },
   warn(){ this.tone(420,.18,.12,'square'); setTimeout(()=>this.tone(320,.28,.12,'square'),210); },
   charge(){ this.tone(300,.62,.05,'sawtooth',880); },
+  horn(){ this.tone(196,.26,.085,'sawtooth',150); setTimeout(()=>this.tone(155,.34,.075,'sawtooth',118),210); },
   bomb(){ this.noise(.9,.6,3000,60); this.tone(58,.9,.3,'sine',28); },
   levelUp(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,.16,.1,'triangle'),i*90)); },
   startEngine(){
@@ -642,6 +643,10 @@ function buildWorld(L){
       const baseYaw=o.userData.dir>0?-Math.PI/2:Math.PI/2;
       o.rotation.y=baseYaw+(mi===0?(Math.random()<.5?1:-1)*rnd(0.5,0.85):rnd(-0.12,0.12));
     }
+    o.userData.cr=6;
+    try{ const bb=new THREE.Box3().setFromObject(o);
+      o.userData.cr=Math.max(3.2,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.42);
+    }catch(e){}
     worldRoot.add(o); boats.push(o);
     const wk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,cross?16:20),new THREE.MeshBasicMaterial({map:TX.wake,color:0x1b3a48,transparent:true,opacity:.55,depthWrite:false}));
     wk.material.opacity=.55;
@@ -919,6 +924,64 @@ function makePickup(type,x,y,z){
   PICK.list.push({g,type,t:0,on:true,vx:rnd(-1,1),vz:rnd(-2,0)});
 }
 
+/* ---------- المراكب كخطر حقيقي ---------- */
+/* قاعدة واحدة: أي مركب تلمسه وانت نازل بيوجعك. الظهور مش عشوائي — بنحط
+   ثلاثة مراكب بتعدّي قدامك في نص الطريق، فالتصادم قرار مش يانصيب. */
+function boatWarn(b,on,pulse){
+  const u=b.userData;
+  if(!u.wring){
+    const m=new THREE.Mesh(new THREE.RingGeometry(1,1.20,36),
+      new THREE.MeshBasicMaterial({color:0xff3410,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));
+    m.rotation.x=-Math.PI/2; m.renderOrder=6; scene.add(m); u.wring=m;
+  }
+  u.wring.visible=on;
+  /* نصف القطر يلزم المركب نفسه: حلقة كبيرة بتبقى منطقة، واللاعب مش بيفهمها كتحذير */
+  if(on){ const r=u.cr+1.4+pulse*0.9; u.wring.position.set(b.position.x,2.6,b.position.z); u.wring.scale.set(r,r,r); u.wring.material.opacity=.55+pulse*.35; }
+}
+function hitBoat(b){
+  G.boatCd=1.6; G.stats.boatHits++;
+  G.shake=Math.max(G.shake,1.6);
+  try{ Snd.boom(false); splash(b.position.x,b.position.z,2.0); }catch(e){}
+  hurtPlayer(18);
+  floatText('-18',PL.x,PL.y+4,PL.z,0xff6a4a);
+}
+function updateHazards(dt){
+  if(G.phase!=='play')return;
+  if(G.boatCd>0)G.boatCd=Math.max(0,G.boatCd-dt);
+  /* مولّد المراكب المعترضة: بيتولد قبل اللاعب بـ120 متر على خط سيره */
+  for(let k=0;k<G.hazZ.length;k++){
+    if(G.hazZ[k]<0)continue;
+    if(PL.z>G.hazZ[k]-120){
+      const dirx=Math.random()<.5?1:-1;
+      const o=makeMotorBoat();
+      o.position.set(PL.x-dirx*30,0,PL.z+120);
+      o.userData={ph:rnd(0,6),base:0,spd:12,dir:1,axis:'x',dirx:dirx,kind:1,cr:5.6,haz:true};
+      o.rotation.y=dirx>0?0:Math.PI;
+      scene.add(o); boats.push(o);
+      const wk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,16),new THREE.MeshBasicMaterial({map:TX.wake,color:0x1b3a48,transparent:true,opacity:.55,depthWrite:false}));
+      wk.rotation.set(-Math.PI/2,0,Math.PI/2); wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5;
+      scene.add(wk); wakes.push(wk);
+      G.hazZ[k]=-1;
+    }
+  }
+  const low=PL.y<20;
+  for(const b of boats){
+    const u=b.userData; if(!u.wring&&!u.haz&&!low)continue;
+    const dz=b.position.z-PL.z, dx=b.position.x-PL.x;
+    /* الحلقة تحذير للطريق اللي جاي، مش علامة على المركب نفسه: بتظهر من 28 لـ115 متر وتختفي قبل الخبطة */
+    const near=low&&dz>28&&dz<115&&Math.abs(dx)<u.cr+16;
+    const pulse=.5+.5*Math.sin(G.time*7);
+    boatWarn(b,near,pulse);
+    if(near){
+      if(!u.horned&&dz<70){ u.horned=true; Snd.horn(); }
+    } else if(dz>120||dz<-20){ u.horned=false; }
+    /* الاصطدام: لازم تكون نازل، ولازم تكون فعلاً جوه جسم المركب */
+    if(PL.y<15.5&&G.boatCd<=0&&Math.abs(dz)<u.cr+3&&Math.abs(dx)<u.cr+3.2){
+      hitBoat(b); return;
+    }
+  }
+}
+
 /* ---------- راكب على الماية ---------- */
 /* الغرض: سبب حقيقي إن اللاعب ينزل من 26 لـ12. الراكب بيقعد على الماية،
    ومدى الإنقاذ 15 متر، فمن الارتفاع العادي مستحيل توصله — لازم تنزل. */
@@ -999,8 +1062,8 @@ function updateRescue(dt){
 
 /* ---------- اللاعب ---------- */
 const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,
-  time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0},
-  boss:null,bossWarn:0,hover:false,over:false};
+  time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0},
+  boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
 const EN=[];
 let camPos=new THREE.Vector3(), camLook=new THREE.Vector3(0,26,40);
@@ -1504,7 +1567,10 @@ function startLevel(i){
   while(PICK.list.length){ const p=PICK.list.pop(); scene.remove(p.g); }
   while(RESCUE.length){ const r=RESCUE.pop(); scene.remove(r.g); }
   rescueTotal=0; rescueGot=0;
-  for(let k=0;k<3;k++){ makeRescue(rnd(-38,38), L.len*(0.20+0.27*k)+rnd(-60,60)); rescueTotal++; }
+  const rz=[];
+  for(let k=0;k<3;k++){ const zz=L.len*(0.20+0.27*k)+rnd(-60,60); makeRescue(rnd(-38,38),zz); rescueTotal++; rz.push(zz); }
+  /* مركب معترض لكل راكب: الخطر بيقف في نفس مكان القرار، مش في حتة تانية من النهر */
+  G.hazZ=rz.map(z=>z-170); G.boatCd=0;
   for(const b of BUL.p)b.on=false; for(const b of BUL.e)b.on=false;
   $('bossWrap').classList.remove('on');
   camPos.set(0,PL.y+7,-15); camera.position.copy(camPos);
@@ -1699,7 +1765,7 @@ function step(dt){
     keySteer();
     if(G.bot&&G.phase==='play')botThink();
     if(G.phase==='play'){
-      updatePlayer(dt); updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateRescue(dt); updateSpawner(dt); G.runT+=dt;
+      updatePlayer(dt); updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateRescue(dt); updateHazards(dt); updateSpawner(dt); G.runT+=dt;
     }
     updateCamera(dt);
   } else if(G.phase==='menu'||G.phase==='intro'||G.phase==='clear'||G.phase==='pause'){
@@ -1782,7 +1848,7 @@ function runSim(){
     if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; G.stats.dmg=0; }
     startLevel(i);
     if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; }
-    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn,rescues:G.stats.rescues};
+    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn,rescues:G.stats.rescues,boatHits:G.stats.boatHits};
     let steps=0,bT=0; const max=60*420;
     while((G.phase==='play'||G.phase==='dying')&&steps<max){ if(G.boss&&!bT)bT=steps/60; botThink(); step(1/60); steps++; }
     const shots=G.stats.shots-s0.shots, hits=G.stats.hits-s0.hits;
@@ -1790,7 +1856,7 @@ function runSim(){
       shots:shots,hits:hits,acc:shots?Math.round(hits/shots*100):0,
       dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),hp0:Math.round(s0.hp),wpn0:s0.wpn,bombs:G.stats.bombs-s0.bombs,bossAt:+bT.toFixed(1),
       won:(G.phase==='clear'||G.phase==='win'||G.phase==='dying'),bossHP:0,
-      rescues:G.stats.rescues-s0.rescues,rescueTotal:rescueTotal};
+      rescues:G.stats.rescues-s0.rescues,rescueTotal:rescueTotal,boatHits:G.stats.boatHits-s0.boatHits};
     out.levels.push(L); out.total+=L.timeSec;
     if(!L.won){ out.ok=false; out.failAt=i+1; break; }
     EN.length=0; PICK.list.length=0; G.phase='intro';
@@ -1806,10 +1872,10 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r37 · 05:52';
+const BUILD='r40 · 06:00';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
-window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
+window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 if(SIM){ try{ runSim(); }catch(e){ window.__sim={ok:false,error:String(e&&e.stack||e)}; } }

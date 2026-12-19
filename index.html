@@ -439,6 +439,8 @@ function initGL(){
 }
 
 var sunLight=null;
+/* r130: ?sky=old يشغّل نسخة الـpow القديمة — عشان A/B في نفس التاب */
+const SKY_OLD=/[?&]sky=old/.test(location.search);
 function buildSky(){
   const geo=new THREE.SphereGeometry(1400,24,16);
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -451,11 +453,21 @@ function buildSky(){
         c+=vec3(1.0,0.62,0.34)*pow(1.0-h,7.0)*0.30;
         float s=max(dot(normalize(vW),normalize(sun)),0.0);
         /* r110: قرص الشمس بنزول تدريجي وهالة — مش دايرة بيضة بحرف حاد */
-        c+=vec3(1.0,0.90,0.72)*pow(s,420.0)*0.62;   /* r122: قلب مش بيشبّع — مفيش حرف قابل للتتبع */
+        ${SKY_OLD?`
+        c+=vec3(1.0,0.90,0.72)*pow(s,420.0)*0.62;
         c+=vec3(1.0,0.93,0.80)*pow(s,150.0)*0.34;
         c+=vec3(1.0,0.80,0.52)*pow(s,70.0)*0.30;
         c+=vec3(1.0,0.66,0.38)*pow(s,11.0)*0.20;
-        c+=vec3(1.0,0.55,0.30)*pow(s,3.2)*0.075;
+        c+=vec3(1.0,0.55,0.30)*pow(s,3.2)*0.075;` : `
+        /* r130: نفس الأس، بالقسمة المتكررة بدل pow — أربع pow اتشالت من كل بكسل سما */
+        if(s>0.02){
+          float s2=s*s, s4=s2*s2, s8=s4*s4, s16=s8*s8, s32=s16*s16, s64=s32*s32, s128=s64*s64;
+          c+=vec3(1.0,0.90,0.72)*(s128*s128*s128*s32*s4)*0.62;
+          c+=vec3(1.0,0.93,0.80)*(s128*s16*s4*s2)*0.34;
+          c+=vec3(1.0,0.80,0.52)*(s64*s4*s2)*0.30;
+          c+=vec3(1.0,0.66,0.38)*(s8*s2*s)*0.20;
+          c+=vec3(1.0,0.55,0.30)*pow(s,3.2)*0.075;
+        }`}
         gl_FragColor=vec4(c,1.0); }`});
   skyMesh=new THREE.Mesh(geo,mat); skyMesh.frustumCulled=false; scene.add(skyMesh);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.42}));
@@ -2529,7 +2541,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r129 · 00:20';
+const BUILD='r130 · 00:35';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

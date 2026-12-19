@@ -76,6 +76,7 @@ canvas{display:block;width:100%;height:100%}
 #hint.on{opacity:1}
 #hint div{display:inline-block;padding:9px 17px;border-radius:14px;background:rgba(10,6,3,.62);line-height:1.75;box-shadow:0 6px 18px rgba(0,0,0,.42)}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;text-align:center;background:radial-gradient(ellipse at 50% 32%,rgba(9,26,44,.52),rgba(3,7,13,.88));backdrop-filter:blur(3px);z-index:5}
+#scrStart{background:linear-gradient(180deg,rgba(3,7,13,.86) 0%,rgba(3,7,13,.80) 24%,rgba(3,7,13,.58) 44%,rgba(3,7,13,.18) 66%,rgba(3,7,13,.12) 84%,rgba(3,7,13,.62) 100%);backdrop-filter:blur(1px)}
 .screen.on{display:flex}
 h1{font-size:30px;line-height:1.25;background:linear-gradient(180deg,#fff3cf,#ffbf5e 60%,#e08a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(255,150,40,.35))}
 h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
@@ -91,7 +92,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 .stats b{color:#ffd479;font-variant-numeric:tabular-nums}
 .stats b.nb{color:#fff3c4;text-shadow:0 0 12px rgba(255,205,110,.65)}
 .stats .nbRow span{color:#ffd479}
-#loadNote{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#cfe6ff;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8);opacity:.75}
+#loadNote{position:absolute;bottom:8px;left:0;right:0;z-index:7;text-align:center;font-size:12px;color:#cfe6ff;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8);opacity:.75}
 </style>
 </head>
 <body>
@@ -2091,7 +2092,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r75 · 14:48';
+const BUILD='r76 · 14:54';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -430,7 +430,7 @@ function makeWater(){
         vec3 skyRefl=mix(skyc,midc,smoothstep(0.02,0.52,elev));
         skyRefl=mix(skyRefl,topc,smoothstep(0.46,1.06,elev));
         col=mix(col,skyRefl,0.24+fres*0.46);
-        col=mix(col,vec3(0.26,0.23,0.28),nearR*0.16);
+        col=mix(col,vec3(0.26,0.23,0.28),nearR*0.07);
         float bankRefl=smoothstep(26.0,56.0,abs(vW.x))*(0.55+0.45*n2.r);
         col=mix(col,vec3(0.14,0.13,0.15),bankRefl*0.55*(1.0-smoothstep(180.0,650.0,d)));
         vec3 L=normalize(sun);
@@ -445,7 +445,7 @@ function makeWater(){
         float specW=pow(nh,14.0)*(0.35+0.65*n4.r);
         float specS=pow(nh,110.0)*(0.30+0.90*n5.r);
         col+=vec3(1.0,0.82,0.60)*specW*0.19*(0.35+0.65*nearR);
-        col+=vec3(1.0,0.95,0.86)*specS*0.34*(0.30+0.70*nearR);
+        col+=vec3(1.0,0.95,0.86)*specS*0.50*(0.30+0.70*nearR);
         col*=1.0-0.10*(1.0-nh)*nearR;
         float streak=exp(-abs(vW.x-cam.x)*0.035)*smoothstep(6.0,520.0,d);
         streak*=smoothstep(0.34,0.70,n3.b*0.5+0.5)*(0.55+0.45*n4.r);
@@ -2014,7 +2014,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r54 · 11:32';
+const BUILD='r54 · 11:36';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

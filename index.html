@@ -30,18 +30,18 @@ canvas{display:block;width:100%;height:100%}
 #hpFill.warn{background:linear-gradient(90deg,#ff9f43,#ffd479)}
 #hpFill.crit{background:linear-gradient(90deg,#ff4d4d,#ff8a5c)}
 #hpTxt{position:absolute;top:calc(78px + var(--sat));right:150px;font-size:12px;opacity:.9;color:#cfe6ff;text-shadow:0 1px 3px #000}
-#wpnLbl{position:absolute;top:calc(94px + var(--sat));right:52px;font-size:12px;color:#cfe6ff;opacity:.9;text-shadow:0 1px 3px #000}
+#wpnLbl{position:absolute;top:calc(94px + var(--sat));right:80px;font-size:12px;color:#cfe6ff;opacity:.9;text-shadow:0 1px 3px #000}
 #altWrap{position:absolute;left:8px;top:calc(150px + var(--sat));width:34px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
-#altLbl{font-size:12px;color:#cfe6ff;opacity:.85;text-shadow:0 1px 3px #000}
+#altLbl{font-size:12px;color:#eaf2ff;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.95)}
 #altTrack{position:relative;width:7px;height:104px;border-radius:4px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 #altDanger{position:absolute;left:0;right:0;bottom:0;height:13.2%;border-radius:0 0 4px 4px;background:rgba(255,90,70,.42);box-shadow:inset 0 0 6px rgba(255,80,60,.5)}
 #altMark{position:absolute;left:-5px;width:17px;height:3px;border-radius:2px;background:#7fe1ff;box-shadow:0 0 6px #38b6ff;bottom:30%}
 #altMark.low{background:#ff7a5c;box-shadow:0 0 9px #ff5530;height:4px}
 #altVal.low{color:#ffb0a0}
-#altVal{font-size:12px;font-weight:700;color:#dff1ff;text-shadow:0 1px 3px #000}
+#altVal{font-size:15px;font-weight:800;color:#ffffff;background:rgba(6,16,28,.74);padding:2px 8px;border-radius:8px;text-shadow:0 1px 4px rgba(0,0,0,.95)}
 #wpn{position:absolute;top:calc(94px + var(--sat));right:10px;display:flex;gap:3px;flex-direction:row-reverse}
-.pip{width:9px;height:5px;border-radius:2px;background:rgba(255,255,255,.16)}
-.pip.on{background:#7fe1ff;box-shadow:0 0 6px #38b6ff}
+.pip{width:14px;height:8px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.30)}
+.pip.on{background:#7fe1ff;border-color:#bfefff;box-shadow:0 0 7px #38b6ff}
 #bossWrap{position:absolute;top:calc(112px + var(--sat));left:10px;right:10px;display:none}
 #bossWrap.on{display:block}
 #bossName{font-size:11px;color:#ffb4a8;text-align:center;margin-bottom:3px;text-shadow:0 1px 4px #000}
@@ -72,7 +72,7 @@ canvas{display:block;width:100%;height:100%}
 #toast.on{opacity:1;transform:scale(1)}
 #toast.top{top:calc(152px + var(--sat))}
 #toast span{display:inline-block;padding:5px 15px;border-radius:999px;background:rgba(12,5,2,.66);box-shadow:0 6px 20px rgba(0,0,0,.45)}
-#hint{position:absolute;top:calc(198px + var(--sat));left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#fff2d8;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4}
+#hint{position:absolute;top:calc(126px + var(--sat));left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#fff2d8;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4}
 #hint.on{opacity:1}
 #hint div{display:inline-block;padding:9px 17px;border-radius:14px;background:rgba(10,6,3,.62);line-height:1.75;box-shadow:0 6px 18px rgba(0,0,0,.42)}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;text-align:center;background:radial-gradient(ellipse at 50% 32%,rgba(9,26,44,.52),rgba(3,7,13,.88));backdrop-filter:blur(3px);z-index:5}
@@ -1760,7 +1760,7 @@ function startLevel(i){
   /* مكافأة مضمونة في أول ١٠ ثواني: أول نجمة كانت بتوصل بعد ٤٦ ثانية، فاللاعب بيلعب دقيقة قبل ما ياخد أي حاجة */
   if(G.lvl===0){ makePickup('star',-6,26,PL.z+150); }
   G.phase='play'; G.runT=0;
-  if(!SIM&&G.lvl===0) showHint('اسحب بإصبعك للتحكم<br>النار بتضرب لوحدها',3.8);
+  if(!SIM&&G.lvl===0) showHint('اسحب بإصبعك للتحكم<br>النار بتضرب لوحدها',3.0);
   updateHUD(true);
 }
 function updateSpawner(dt){
@@ -1851,7 +1851,7 @@ function keySteer(){
 let hudCache={};
 function updateHUD(force){
   const sc=Math.round(G.score);
-  if(force||hudCache.sc!==sc){ $('score').textContent=sc.toLocaleString('en-US'); hudCache.sc=sc; }
+  if(force||hudCache.sc!==sc){ $('score').textContent=sc?sc.toLocaleString('en-US'):'—'; hudCache.sc=sc; }
   const hp=Math.round(G.hp);
   if(force||hudCache.hp!==hp){
     const f=$('hpFill'); f.style.width=hp+'%'; $('hpTxt').textContent='الطاقة '+ISL(hp+'%');
@@ -1875,7 +1875,7 @@ function updateHUD(force){
     const pc=Math.round(pr*100);
     if(force||hudCache.pr!==pc){ $('progFill').style.width=pc+'%'; hudCache.pr=pc; } }
   const bst=store.get('best',0);
-  if(force||hudCache.best!==bst){ $('best').textContent=bst.toLocaleString('en-US'); hudCache.best=bst; }
+  if(force||hudCache.best!==bst){ $('best').textContent=bst?bst.toLocaleString('en-US'):'—'; hudCache.best=bst; }
 }
 function showHint(html,secs){
   const el=$('hint'); el.innerHTML='<div></div>'; el.firstChild.innerHTML=html;
@@ -2121,7 +2121,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r82 · 15:44';
+const BUILD='r83 · 15:54';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -1826,6 +1826,11 @@ function initInput(){
   $('soundAskBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); $('soundAskBtn').innerHTML='<i class="chk"></i>الصوت شغّال'; });
   $('goBtn').addEventListener('click',()=>{ const i=+$('scrIntro').dataset.lvl||0; hideScreens(); startLevel(i); $('hud').classList.add('on'); });
   $('resumeBtn').addEventListener('click',()=>togglePause());
+  /* الخروج من اللعبة (مكالمة/واتساب/تبديل تطبيق) بيوقف اللعب:
+     اللاعب مش المفروض يرجع يلاقي نفسه ميت وهو مكانش بيبص */
+  const autoPause=()=>{ if(G.phase==='play') togglePause(); };
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) autoPause(); });
+  window.addEventListener('blur',autoPause);
   $('quitBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
   $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens();
     /* خلصت النيل كله؟ 'جرّب تاني' معناها من أول النهر، مش من آخر مرحلة */
@@ -2121,7 +2126,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r83 · 15:54';
+const BUILD='r84 · 15:59';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

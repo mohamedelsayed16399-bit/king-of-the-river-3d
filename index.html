@@ -1013,12 +1013,30 @@ function makeRescue(x,z){
   }
   /* العلامة: عمود طويل يوصل فوق الطيارة، لأنه لو قعد تحتها الطيارة نفسها تغطيه
      (الكاميرا بتبص في نفس الخط). والقمة فيها نقطة نور تتشاف من آخر النهر. */
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2.6,38,12,1,true),
+  /* العمود بيخلص عند خط المدى بالظبط (19 متر) — فوق الخط مفيش عمود،
+     فاللي طاير عالي بيشوف العمود بيتقطع تحته مش حواليه */
+  const RH=19, BH=RH-.55;
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2.6,BH,12,1,true),
     new THREE.MeshBasicMaterial({color:0xffe9b8,transparent:true,opacity:.30,side:THREE.DoubleSide,depthWrite:false}));
-  beam.position.y=19; g.add(beam);
-  const core=new THREE.Mesh(new THREE.CylinderGeometry(.5,.62,38,8,1,true),
+  beam.position.y=.55+BH/2; g.add(beam);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.5,.62,BH,8,1,true),
     new THREE.MeshBasicMaterial({color:0xfff6dc,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
-  core.position.y=19; g.add(core);
+  core.position.y=.55+BH/2; g.add(core);
+  /* خيط رفيع لفوق: بيسيب العلامة عالية تتشاف من آخر النهر، من غير ما يدّعي إن المدى بيوصل لها */
+  const spike=new THREE.Mesh(new THREE.CylinderGeometry(.26,.40,22,6,1,true),
+    new THREE.MeshBasicMaterial({color:0xfff0cc,transparent:true,opacity:.20,side:THREE.DoubleSide,depthWrite:false}));
+  spike.position.y=RH+11; g.add(spike);
+  /* حافة الخط: الشكل اللي بيقول "المدى بيقف هنا" */
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.85,.17,6,26),
+    new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.7,depthWrite:false}));
+  rim.rotation.x=Math.PI/2; rim.position.y=RH; g.add(rim);
+  /* أسهم نازلة جوه العمود: اتجاه مش لمعة. العمود بيقول "هنا"، السهم بيقول "انزل" */
+  const chev=[];
+  for(let i=0;i<3;i++){
+    const c=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.5,4),
+      new THREE.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:.5,depthWrite:false}));
+    c.rotation.x=Math.PI; c.position.y=RH-3; g.add(c); chev.push(c);
+  }
   const top=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xfff0c4,transparent:true,depthWrite:false}));
   top.scale.setScalar(16); top.position.y=38; g.add(top);
   /* معلم صلب مش نور: النور على نور الأفق بيختفي، والحافة الصلدة هي اللي تتشاف من آخر النهر */
@@ -1028,7 +1046,7 @@ function makeRescue(x,z){
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd98a,transparent:true,depthWrite:false}));
   gl.scale.setScalar(6.5); gl.position.y=1.4; g.add(gl);
   g.position.set(x,.55,z); scene.add(g);
-  RESCUE.push({g,arms,beam,core,top,mark,gl,t:rnd(0,6),got:false});
+  RESCUE.push({g,arms,beam,core,spike,rim,chev,top,mark,gl,RH,t:rnd(0,6),got:false});
 }
 function updateRescue(dt){
   for(let i=RESCUE.length-1;i>=0;i--){
@@ -1045,6 +1063,21 @@ function updateRescue(dt){
     r.beam.material.opacity=(.22+pulse*.16)*fade;
     r.beam.scale.set(1+pulse*.10,1,1+pulse*.10);
     r.core.material.opacity=(.42+pulse*.20)*fade;
+    r.spike.material.opacity=(.12+pulse*.10)*fade;
+    /* الحافة بتقوى لما تبقى في المدى، وبترجع تهدى لما تطلع فوقه */
+    const inReach=PL.y<r.RH+2;
+    r.rim.material.opacity=(.40+pulse*.30+(inReach?.28:0))*Math.max(.35,1-fade*.55);
+    r.rim.scale.setScalar(1+pulse*.05+(inReach?.06:0));
+    /* الأسهم بتظهر قريب بس (بعيد بتبقى ضوضاء)، وبتجري أسرع لما تبقى جوه الارتفاع */
+    const near=1-fade, chs=inReach?11:6, span=r.RH-3.5;
+    for(let k=0;k<r.chev.length;k++){
+      const c=r.chev[k];
+      const yy=r.RH-1.2-(((r.t*chs)+k*(span/3))%span);
+      c.position.y=yy;
+      const edge=Math.min(1,(yy-2)/3)*Math.min(1,(r.RH-yy)/2.5);
+      c.material.opacity=(.15+.62*near)*edge;
+      c.visible=near>.02;
+    }
     /* القمة بتكبر وهي بعيدة وبتصغر وهي قريبة: علامة طريق مش حاجة تطير فيها */
     const far=.25+.75*fade;
     r.top.material.opacity=(.60+pulse*.40)*far;
@@ -1891,7 +1924,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r42 · 06:03';
+const BUILD='r43 · 06:04';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

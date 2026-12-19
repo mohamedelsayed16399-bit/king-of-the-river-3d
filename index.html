@@ -1922,7 +1922,8 @@ function showOver(win){
   const newBest=G.score>prevBest+.5;
   hideScreens(); $('hud').classList.remove('on');
   $('overTitle').textContent=win?'خلصت النيل كله!':'طيارة وقعت';
-  const acc=G.stats.shots?Math.round(G.stats.hits/G.stats.shots*100):0;
+  /* الدقة بتتقص عند ١٠٠٪: الرصاصة بتعدي على أكتر من هدف، فالـhits ممكن تسبق الطلقات */
+  const acc=G.stats.shots?Math.min(100,Math.round(G.stats.hits/G.stats.shots*100)):0;
   /* الوقت الكلي للطلعة، مش وقت آخر مرحلة: 'الوقت' اللي تحت لوحده لازم يبقى وقت اللعبة كلها */
   const tt=Math.max(0,Math.round(G.sumT)), tstr=Math.floor(tt/60)+':'+('0'+(tt%60)).slice(-2);
   $('overStats').innerHTML=
@@ -2126,7 +2127,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r86 · 16:24';
+const BUILD='r87 · 16:29';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

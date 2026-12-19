@@ -388,7 +388,9 @@ function initGL(){
   scene.add(worldRoot);
   camera=new THREE.PerspectiveCamera(70,GL.w/GL.h,1,1600);
   camera.position.set(0,30,-12);
-  const hemi=new THREE.HemisphereLight(0xffd0a0,0x10202c,0.45); scene.add(hemi);
+  /* r97: إضاءة محيط — سما دافية من فوق وأرض غامقة من تحت، بتشتغل مع Lambert */
+  const _hp=new URLSearchParams(location.search), _hi=+(_hp.get('hemi')||1.15);
+  const hemi=new THREE.HemisphereLight(0xffc08a,0x2a1d16,_hi); scene.add(hemi);
   const dir=new THREE.DirectionalLight(0xffcf9e,2.35); dir.position.copy(SUN).multiplyScalar(600); scene.add(dir);
   /* r96: ظل مسقوط — كاميرا ظل على منطقة اللعب بس */
   dir.castShadow=true; dir.shadow.mapSize.set(1024,1024); dir.shadow.bias=-0.0009; dir.shadow.normalBias=0.6;
@@ -2174,7 +2176,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r96 · 17:13';
+const BUILD='r97 · 17:14';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

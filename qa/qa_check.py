@@ -28,6 +28,13 @@ check("shadow map enabled", "shadowMap.enabled" in html)
 check("PCFSoft shadows", "PCFSoftShadowMap" in html)
 check("hemisphere light", "HemisphereLight" in html)
 check("brick texture embedded", "data:image/jpeg;base64," in html)
+# ---- معيار الجودة (r109) ----
+check("teach-once system present", "function teach(" in html and "TEACH_KEYS" in html)
+check("hud audit present", "function hudAudit(" in html)
+check("lamp audit + control arm present", "function lampAudit(" in html and "LAMPREG" in html)
+check("sim ladder hook present", "function simHash(" in html)
+check("no sub-11px build stamp in the DOM", "id='buildTag'" not in html and 'id="buildTag"' not in html)
+check("build stamp in a meta tag", "mt.name='build'" in html)
 check("instanced sills", "sills.length" in html)
 check("no stray template tail", ",true);\n" not in html.split("</script>")[0][-4000:])
 

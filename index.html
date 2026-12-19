@@ -972,8 +972,7 @@ function hitBoat(b){
   u.sh=1; u.shx=(b.position.x>=PL.x?1:-1); u.shz=1;
   try{ Snd.boom(false); splash(b.position.x,b.position.z,2.8);
        splash(b.position.x+rnd(-2,2),b.position.z+rnd(-3,3),1.4); }catch(e){}
-  hurtPlayer(18);
-  floatText('-18',PL.x,PL.y+4,PL.z,0xff6a4a);
+  hurtPlayer(18,b.position.x,b.position.z);
 }
 function updateHazards(dt){
   if(G.phase!=='play')return;
@@ -1211,11 +1210,24 @@ function shootPlayer(){
   Snd.gun();
   emit(PL.x,PL.y,oz,0,0,4,.12,7,1,.85,.5,0,.9);
 }
-function hurtPlayer(d){
+/* سهم اتجاه: الضربة بتيجي من فين. الشاشة بتبص لقدام (+z فوق)، فزاوية المصدر = atan2(dx,dz) */
+function hitArrow(sx,sz){
+  const el=$('dmgArrow'); if(!el)return;
+  const a=Math.atan2(sx-PL.x, Math.max(2,sz-PL.z));
+  const w=GL.w, h=GL.h;
+  el.style.left=(w/2+Math.sin(a)*w*0.34)+'px';
+  el.style.top=(h/2-Math.cos(a)*h*0.29)+'px';
+  el.style.transform='rotate('+(a*180/Math.PI)+'deg)';
+  el.style.opacity='1';
+  clearTimeout(el._t); el._t=setTimeout(()=>{ el.style.opacity='0'; },520);
+}
+function hurtPlayer(d,sx,sz){
   if(PL.inv>0||G.phase==='dead')return;
   if(G.shield>0){ const a=Math.min(G.shield,d); G.shield-=a; d-=a; }
   if(d<=0)return;
   G.hp-=d; G.stats.dmg+=d; PL.inv=.55; G.shake=Math.min(1.4,G.shake+d*.045); G.dmgFlash=1;
+  /* رقم الضرر من كل مصدر، مش من القارب بس */
+  try{ floatText('-'+Math.round(d),PL.x,PL.y+4,PL.z,0xff6a4a); }catch(e){}
   if(G.hp<=0){ G.hp=0; killPlayer(); }
   else if(G.hp<30) $('lowFx').style.opacity=.55;
   Snd.hit();
@@ -1362,7 +1374,7 @@ function updateEnemies(dt){
     // تصادم مع اللاعب
     const dx=e.x-PL.x, dy=e.y-PL.y, dz=e.z-PL.z;
     if(dx*dx+dy*dy+dz*dz < (e.r+4.5)*(e.r+4.5)){
-      hurtPlayer(e.kind==='balloon'?16:22); damageEnemy(e,e.hp); continue;
+      hurtPlayer(e.kind==='balloon'?16:22,e.x,e.z); damageEnemy(e,e.hp); continue;
     }
     if(e.dead){ killEnemy(e,false); EN.splice(i,1); }
     else if(e.z<PL.z-160){ if(e.shadow)scene.remove(e.shadow); scene.remove(e.mesh); EN.splice(i,1); }
@@ -1560,7 +1572,7 @@ function updateBoss(e,dt){
   else if(e.fireT<=0){ e.fireT=e.phase===2?1.0:1.5; startTel(e, e.phase===0?(Math.random()<.5?0:1):(Math.random()<.4?3:(Math.random()<.5?0:1))); }
   if(e.spawnT<=0&&e.phase>=1){ e.spawnT=7.5; spawnEnemy('balloon',{dz:0}); }
   const dx=e.x-PL.x, dy=e.y-PL.y, dz=e.z-PL.z;
-  if(dx*dx+dy*dy+dz*dz<(e.r+5)*(e.r+5)) hurtPlayer(30);
+  if(dx*dx+dy*dy+dz*dz<(e.r+5)*(e.r+5)) hurtPlayer(30,e.x,e.z);
 }
 function bossDeath(e){
   G.boss=null; G.hover=false; e.gone=true; hideTel(e);
@@ -1652,7 +1664,7 @@ function updateBullets(dt){
     if(b.life<=0||b.z<PL.z-60){ b.on=false; continue; }
     const dx=PL.x-b.x, dy=PL.y-b.y, dz=PL.z-b.z;
     if(dx*dx+dy*dy+dz*dz<(b.r+3.4)*(b.r+3.4)){
-      b.on=false; hurtPlayer(b.dmg); boom(b.x,b.y,b.z,.7,false); Snd.hit(); continue;
+      b.on=false; hurtPlayer(b.dmg,b.x,b.z); boom(b.x,b.y,b.z,.7,false); Snd.hit(); continue;
     }
   }
   syncBullets();
@@ -2038,7 +2050,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r61 · 13:31';
+const BUILD='r63 · 13:42';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

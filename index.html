@@ -684,7 +684,7 @@ function buildCity(L){
   }
   /* r131: كورنيش فاتح على سقف كل برج عريض + شبابيك مولّعة على الوش النهري — سحب واحد لكل نوع */
   if(towers.length){
-    const cM=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0xb9ac95,emissive:0x2a241c}),towers.length);
+    const cM=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0x7a6a52,emissive:0xffb070,emissiveIntensity:0.92}),towers.length);
     for(let i=0;i<towers.length;i++){ const t=towers[i];
       d.position.set(t.x, t.h+0.4, t.z); d.rotation.set(0,t.rot,0);
       d.scale.set(t.w*1.10, 1.6, t.dep*1.10); d.updateMatrix(); cM.setMatrixAt(i,d.matrix); }
@@ -693,7 +693,7 @@ function buildCity(L){
     for(let i=0;i<towers.length;i++){ const t=towers[i];
       const rows=Math.max(3,Math.min(9,Math.round(t.h/14))), cols=Math.max(2,Math.min(5,Math.round(t.w/16)));
       for(let r0=0;r0<rows;r0++) for(let c0=0;c0<cols;c0++){
-        if(cr()<0.30) continue;
+        if(cr()<0.20) continue;
         const yy=6+(t.h-8)*((r0+0.5)/rows);
         const off=((c0+0.5)/cols-0.5)*t.w*0.72;
         winList.push({x:t.x - t.s*(t.w/2+0.18), y:yy, z:t.z+off, s:t.s, ax:'x'});
@@ -701,12 +701,14 @@ function buildCity(L){
         winList.push({x:t.x+off, y:yy, z:t.z-t.dep/2-0.18, s:t.s, ax:'z'});
       } }
     if(winList.length){
-      const wM=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xffd9a0}),winList.length);
+      const wM=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xffffff}),winList.length);
       for(let i=0;i<winList.length;i++){ const wv=winList[i];
         d.position.set(wv.x, wv.y, wv.z); d.rotation.set(0,0,0);
-        if(wv.ax==='x') d.scale.set(0.9,1.5,2.4); else d.scale.set(2.4,1.5,0.9);
-        d.updateMatrix(); wM.setMatrixAt(i,d.matrix); }
-      wM.instanceMatrix.needsUpdate=true; g.add(wM);
+        if(wv.ax==='x') d.scale.set(1.45,2.05,3.10); else d.scale.set(3.10,2.05,1.45);
+        d.updateMatrix(); wM.setMatrixAt(i,d.matrix);
+        /* r132: كل شباك بلونه — دافي غامق ودافي فاتح وبلون لمبة فلورسنت — مش لون واحد */
+        wM.setColorAt(i, col.setHSL(0.072+cr()*0.048, 0.70, 0.55+cr()*0.34)); }
+      wM.instanceMatrix.needsUpdate=true; if(wM.instanceColor) wM.instanceColor.needsUpdate=true; g.add(wM);
     }
   }
   for(let k=0;k<4;k++){ vI[k].count=vCount[k]; vI[k].instanceMatrix.needsUpdate=true; if(vI[k].instanceColor)vI[k].instanceColor.needsUpdate=true; g.add(vI[k]); }
@@ -2570,7 +2572,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r131 · 00:55';
+const BUILD='r132 · 00:05';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

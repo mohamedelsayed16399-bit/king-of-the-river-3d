@@ -293,6 +293,10 @@ function buildTex(){
     r.addColorStop(0,'rgba(255,236,214,.95)'); r.addColorStop(.45,'rgba(255,220,200,.45)'); r.addColorStop(1,'rgba(255,210,190,0)');
     g.fillStyle=r; g.fillRect(0,0,w,h);
   });
+  TX.arrow=tex(128,128,(g,w,h)=>{ g.clearRect(0,0,w,h);
+    g.beginPath(); g.moveTo(w/2,8); g.lineTo(w-14,h-16); g.lineTo(w/2,h-38); g.lineTo(14,h-16); g.closePath();
+    g.fillStyle='rgba(255,158,96,1)'; g.fill();
+    g.strokeStyle='rgba(90,20,0,.92)'; g.lineWidth=7; g.stroke(); });
   TX.shadow=tex(64,64,(g,w,h)=>{ const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
     r.addColorStop(0,'rgba(0,0,0,1)'); r.addColorStop(.36,'rgba(0,0,0,1)'); r.addColorStop(.58,'rgba(0,0,0,0.45)');
     r.addColorStop(.78,'rgba(0,0,0,0.14)'); r.addColorStop(1,'rgba(0,0,0,0)');
@@ -1226,6 +1230,12 @@ function hurtPlayer(d,sx,sz){
   if(G.shield>0){ const a=Math.min(G.shield,d); G.shield-=a; d-=a; }
   if(d<=0)return;
   G.hp-=d; G.stats.dmg+=d; PL.inv=.55; G.shake=Math.min(1.4,G.shake+d*.045); G.dmgFlash=1;
+  if(sx!==undefined&&PLANE.arrow){ const a=Math.atan2(sx-PL.x,Math.max(2,sz-PL.z));
+    /* على z=-1: نصف الارتفاع = tan(fov/2)، ونصف العرض = نصف الارتفاع × نسبة الشاشة */
+    const hH=Math.tan(camera.fov*Math.PI/360), hW=hH*(camera.aspect||1);
+    PLANE.arrow.position.set(Math.sin(a)*hW*0.86, Math.cos(a)*hH*0.86, -1);
+    PLANE.arrow.material.rotation=-a; PLANE.arrow.material.opacity=1;
+    clearTimeout(PLANE._at); PLANE._at=setTimeout(()=>{ if(PLANE.arrow)PLANE.arrow.material.opacity=0; },520); }
   /* رقم الضرر من كل مصدر، مش من القارب بس */
   try{ floatText('-'+Math.round(d),PL.x,PL.y+4,PL.z,0xff6a4a); }catch(e){}
   if(G.hp<=0){ G.hp=0; killPlayer(); }
@@ -1980,6 +1990,11 @@ function loop(ts){
 function boot(){
   buildTex(); initGL(); initFX(); initRings(); initFlash(); initBullets();
   PL.mesh=buildPlane(); scene.add(PL.mesh); scene.add(PLANE.shadow);
+  /* سهم الاتجاه في فضاء الكاميرا: مش بيتأثر بأي stacking، وبيبان حتى لو المصدر ورا */
+  try{ scene.add(camera);
+    const ar=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.arrow,transparent:true,depthWrite:false,depthTest:false,fog:false,opacity:0}));
+    ar.scale.set(.10,.10,1); ar.position.set(0,0,-1); ar.renderOrder=999; camera.add(ar); PLANE.arrow=ar;
+  }catch(e){}
   buildWorld(LEVELS[0]);
   G.best=store.get('best',0);
   const s=store.get('sound',true); Snd.on=s; $('muteBtn').classList.toggle('off',!s);
@@ -2050,7 +2065,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r63 · 13:42';
+const BUILD='r64 · 13:52';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

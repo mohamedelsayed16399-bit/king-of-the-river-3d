@@ -1734,6 +1734,8 @@ function startLevel(i){
   spawnEnemy('boat',{dz:120,x:-34});
   spawnEnemy('boat',{dz:168,x:30});
   spawnEnemy('plane',{dz:215});
+  /* مكافأة مضمونة في أول ١٠ ثواني: أول نجمة كانت بتوصل بعد ٤٦ ثانية، فاللاعب بيلعب دقيقة قبل ما ياخد أي حاجة */
+  if(G.lvl===0){ makePickup('star',-6,26,PL.z+150); }
   G.phase='play'; G.runT=0;
   if(!SIM&&G.lvl===0) showHint('اسحب بإصبعك للتحكم<br>النار بتضرب لوحدها',3.8);
   updateHUD(true);
@@ -2065,7 +2067,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r64 · 13:52';
+const BUILD='r66 · 14:02';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

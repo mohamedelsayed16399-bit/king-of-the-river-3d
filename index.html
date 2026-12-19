@@ -262,8 +262,21 @@ function buildTex(){
     g.fillStyle=r; g.fillRect(0,0,w,h);
   });
   TX.shadow=tex(64,64,(g,w,h)=>{ const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
-    r.addColorStop(0,'rgba(0,0,0,0.95)'); r.addColorStop(.5,'rgba(0,0,0,0.5)'); r.addColorStop(1,'rgba(0,0,0,0)');
+    r.addColorStop(0,'rgba(0,0,0,1)'); r.addColorStop(.36,'rgba(0,0,0,1)'); r.addColorStop(.58,'rgba(0,0,0,0.45)');
+    r.addColorStop(.78,'rgba(0,0,0,0.14)'); r.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=r; g.fillRect(0,0,w,h); });
+  /* أثر المركب: خط غامق رفيع متموّج — التمويه بيكسر المراية، فالظل على الماء غامق مش لامع */
+  TX.wake=tex(48,128,(g,w,h)=>{
+    g.clearRect(0,0,w,h);
+    for(let y=0;y<h;y++){
+      const k=y/h, wob=Math.sin(k*7.3)*3.1+Math.sin(k*15.1+1.7)*1.6;
+      const halfW=(1.2+7.0*k)*(1-0.35*k);
+      const a=Math.pow(1-k,1.35)*0.95;
+      const grd=g.createLinearGradient(w/2-halfW,0,w/2+halfW,0);
+      grd.addColorStop(0,'rgba(8,26,34,0)'); grd.addColorStop(.5,'rgba(8,26,34,'+a.toFixed(3)+')'); grd.addColorStop(1,'rgba(8,26,34,0)');
+      g.fillStyle=grd; g.fillRect(w/2-halfW+wob, y, halfW*2, 1);
+    }
+  });
   TX.glow=tex(64,64,(g,w,h)=>{
     const r=g.createRadialGradient(32,32,1,32,32,31);
     r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.25,'rgba(255,240,200,.75)'); r.addColorStop(1,'rgba(255,200,120,0)');
@@ -603,8 +616,8 @@ function buildWorld(L){
     o.position.set(s*rnd(18,52),0,rnd(-120,L.len+300)); o.rotation.y=rnd(0,TAU);
     o.userData={ph:rnd(0,TAU),base:o.position.y,spd:rnd(.5,1.6),dir:Math.random()<.5?1:-1};
     worldRoot.add(o); boats.push(o);
-    const wk=new THREE.Mesh(new THREE.PlaneGeometry(6.0,16),new THREE.MeshBasicMaterial({map:TX.glow,color:0xeaf6ff,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending}));
-    wk.material.opacity=.34; wk.rotation.x=-Math.PI/2; wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
+    const wk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,20),new THREE.MeshBasicMaterial({map:TX.wake,color:0x1b3a48,transparent:true,opacity:.55,depthWrite:false}));
+    wk.material.opacity=.55; wk.rotation.x=-Math.PI/2; wk.rotation.z=Math.random()*0.12-0.06; wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
   }
   worldRoot.add(buildLandmarks(L));
 }
@@ -695,7 +708,7 @@ function buildPlane(){
   const eng=new THREE.Mesh(new THREE.CylinderGeometry(.20,.26,.7,12),new THREE.MeshLambertMaterial({color:0x7d8a99,emissive:0x3a424c})); eng.rotation.x=Math.PI/2; eng.position.z=-7.45; g.add(eng);
   const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x9fe0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.22}));
   flame.scale.set(1.5,.85,1); flame.position.z=-7.7; g.add(flame); PLANE.flame=flame;
-  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({map:TX.shadow,color:0x0b1a24,transparent:true,opacity:.38,depthWrite:false}));
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({map:TX.shadow,color:0x03080c,transparent:true,opacity:.62,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; shadow.renderOrder=6; PLANE.shadow=shadow;
   g.scale.setScalar(1.0);
   return g;
@@ -914,9 +927,9 @@ function updatePlayer(dt){
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ const hh=Math.max(0,Math.min(1,(PL.y-9)/53));
-    PLANE.shadow.position.set(PL.x+PL.y*.12,1.35,PL.z+9+PL.y*.30);
-    const sc=1.0+hh*.85; PLANE.shadow.scale.set(sc,sc,1);
-    PLANE.shadow.material.opacity=.56-hh*.22; }
+    PLANE.shadow.position.set(PL.x*.45,1.35,PL.z+(PL.y-1.35)*0.50);
+    const sc=0.90+hh*1.30; PLANE.shadow.scale.set(sc,sc,1);
+    PLANE.shadow.material.opacity=.70-hh*.10; }
 }
 function aimTarget(){
   let best=null,bd=1e9;
@@ -1600,7 +1613,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r21 · 04:38';
+const BUILD='r22 · 04:44';
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },

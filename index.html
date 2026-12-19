@@ -991,7 +991,7 @@ function buildLandmarks(L){
 let boats=[],wakes=[],bows=[],boatRefl=[],boatSh=[];
 function buildWorld(L){
   while(worldRoot.children.length){ const c=worldRoot.children.pop(); }
-  boats=[]; wakes=[]; bows=[]; LAMPW.length=0;
+  boats=[]; wakes=[]; bows=[]; boatRefl=[]; boatSh=[]; LAMPW.length=0;   /* r133: boatRefl/boatSh كانوا بيتراكموا +٤٤ كل مرحلة ومحدش بيفرّغهم */
   const wtr=makeWater(); wtr.receiveShadow=false; wtr.castShadow=false; worldRoot.add(wtr);
   const banks=buildBanks(L); banks.traverse(o=>{ if(o.isMesh){o.receiveShadow=true; o.castShadow=true;} }); worldRoot.add(banks);
   const city=buildCity(L); city.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){o.castShadow=true; o.receiveShadow=true;} }); worldRoot.add(city);
@@ -2572,7 +2572,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r132 · 00:05';
+const BUILD='r133 · 00:30';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{
@@ -2618,7 +2618,7 @@ try{ console.log('ملك النهر — '+BUILD); const mt=document.createElemen
   requestAnimationFrame(tick);
   el.textContent='n 0/300';
 })();
-window.__api={G,PL,EN,BUL,FX,LEVELS,INPUT,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,keySteer,clearInput,
+window.__api={G,PL,EN,BUL,FX,LEVELS,INPUT,get PICK(){return PICK;},spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,keySteer,clearInput,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 /* ---------- فحوص مقاسة من جوه الصفحة ---------- */

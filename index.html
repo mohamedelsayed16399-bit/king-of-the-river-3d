@@ -1115,7 +1115,7 @@ function updateRescue(dt){
 /* ---------- اللاعب ---------- */
 const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,kickT:9,
   time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0},
-  boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0,wagT:9};
+  boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0,wagT:9,sumT:0};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
 const EN=[];
 let camPos=new THREE.Vector3(), camLook=new THREE.Vector3(0,26,40);
@@ -1197,7 +1197,7 @@ function hurtPlayer(d){
   Snd.hit();
 }
 function killPlayer(){
-  G.phase='dead'; PL.alive=false; G.shake=2.2;
+  G.phase='dead'; PL.alive=false; G.shake=2.2; G.sumT+=G.runT;
   if(!SIM) setTimeout(()=>showOver(false),1100);
   try{ boom(PL.x,PL.y,PL.z,2.6,true); Snd.boom(true); Snd.engine(0,false); }catch(err){}
 }
@@ -1629,7 +1629,7 @@ function startLevel(i){
   const rz=[];
   for(let k=0;k<3;k++){ const zz=L.len*(0.20+0.27*k)+rnd(-60,60); makeRescue(rnd(-38,38),zz); rescueTotal++; rz.push(zz); }
   /* مركب معترض لكل راكب: الخطر بيقف في نفس مكان القرار، مش في حتة تانية من النهر */
-  G.hazZ=rz.map(z=>z-170); G.boatCd=0; G.kickT=9;
+  G.hazZ=rz.map(z=>z-170); G.boatCd=0; G.kickT=9; if(G.lvl===0)G.sumT=0;
   for(const b of BUL.p)b.on=false; for(const b of BUL.e)b.on=false;
   $('bossWrap').classList.remove('on');
   camPos.set(0,PL.y+7,-15); camera.position.copy(camPos);
@@ -1653,7 +1653,7 @@ function updateSpawner(dt){
   }
 }
 function levelClear(){
-  G.phase='clear'; G.hover=false;
+  G.phase='clear'; G.hover=false; G.sumT+=G.runT;
   const bonus=800+G.lvl*400; G.score+=bonus;
   G.shake=.6; updateHUD(true);
   if(!SIM) setTimeout(()=>{
@@ -1695,12 +1695,15 @@ function initInput(){
   $('pauseBtn').addEventListener('pointerdown',e=>{e.stopPropagation();togglePause();});
   $('muteBtn').addEventListener('pointerdown',e=>{e.stopPropagation();
     Snd.on=!Snd.on; Snd.setOn(Snd.on); $('muteBtn').textContent=Snd.on?'♪':'✕'; store.set('sound',Snd.on); });
-  $('startBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); G.wpn=1; G.hp=G.maxHp; G.score=0; G.bombs=2; G.stats={shots:0,hits:0,dmg:0,kills:0,bombs:0}; showIntro(0); });
+  $('startBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); G.wpn=1; G.hp=G.maxHp; G.score=0; G.bombs=2; resetRunStats(); showIntro(0); });
   $('soundAskBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); $('soundAskBtn').textContent='الصوت شغّال ✓'; });
   $('goBtn').addEventListener('click',()=>{ const i=+$('scrIntro').dataset.lvl||0; hideScreens(); startLevel(i); $('hud').classList.add('on'); });
   $('resumeBtn').addEventListener('click',()=>togglePause());
   $('quitBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
-  $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens(); showIntro(G.lvl); });
+  $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens();
+    /* خلصت النيل كله؟ 'جرّب تاني' معناها من أول النهر، مش من آخر مرحلة */
+    if(G.phase==='win'){ G.wpn=1; G.bombs=2; G.score=0; resetRunStats(); showIntro(0); }
+    else showIntro(G.lvl); });
   $('homeBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
 }
 function keySteer(){
@@ -1741,6 +1744,7 @@ let toastT=0;
 function toast(txt,secs){
   const el=$('toast'); el.textContent=txt; el.classList.add('on'); toastT=secs||1.4;
 }
+function resetRunStats(){ G.stats={shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0}; G.sumT=0; }
 function hideScreens(){ ['scrStart','scrIntro','scrPause','scrOver'].forEach(id=>$(id).classList.remove('on')); }
 function showStart(){
   G.phase='menu'; $('hud').classList.remove('on');
@@ -1768,13 +1772,15 @@ function showOver(win){
   hideScreens(); $('hud').classList.remove('on');
   $('overTitle').textContent=win?'خلصت النيل كله!':'طيارة وقعت';
   const acc=G.stats.shots?Math.round(G.stats.hits/G.stats.shots*100):0;
+  /* الوقت الكلي للطلعة، مش وقت آخر مرحلة: 'الوقت' اللي تحت لوحده لازم يبقى وقت اللعبة كلها */
+  const tt=Math.max(0,Math.round(G.sumT)), tstr=Math.floor(tt/60)+':'+('0'+(tt%60)).slice(-2);
   $('overStats').innerHTML=
     '<div><span>النقاط</span><b>'+Math.round(G.score).toLocaleString('en-US')+'</b></div>'+
     '<div><span>أعلى نتيجة</span><b>'+G.best.toLocaleString('en-US')+'</b></div>'+
     '<div><span>المرحلة</span><b>'+(G.lvl+1)+' / '+LEVELS.length+'</b></div>'+
-    '<div><span>الضربات اللي سجلتها</span><b>'+acc+'%</b></div>'+
+    '<div><span>الدقة</span><b>'+acc+'%</b></div>'+
     '<div><span>ركاب أنقذتهم</span><b>'+G.stats.rescues+'</b></div>'+
-    '<div><span>الوقت</span><b>'+Math.round(G.runT)+'ث</b></div>';
+    '<div><span>الوقت</span><b>'+tstr+'</b></div>';
   $('scrOver').classList.add('on');
 }
 
@@ -1940,7 +1946,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r46 · 06:07';
+const BUILD='r48 · 08:04';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

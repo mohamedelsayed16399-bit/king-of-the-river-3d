@@ -422,11 +422,16 @@ function initGL(){
   const shc=dir.shadow.camera; shc.left=-170; shc.right=170; shc.top=200; shc.bottom=-200; shc.near=40; shc.far=1500; shc.updateProjectionMatrix();
   dir.target.position.set(0,0,120); scene.add(dir.target); window.__SUN=dir;
   const rim=new THREE.DirectionalLight(0x5f9bff,0.35); rim.position.set(0,120,-500); scene.add(rim);
+  /* r114: ضوء شمس دافي منخفض — بيلمس الأسطح اللي في وش الشمس ويسيب الباقي بارد */
+  sunLight=new THREE.DirectionalLight(0xffb877,0.95);
+  sunLight.position.copy(SUN).multiplyScalar(320);
+  scene.add(sunLight);
   buildSky();
   window.addEventListener('resize',GL.size);
   window.addEventListener('orientationchange',()=>setTimeout(GL.size,200));
 }
 
+var sunLight=null;
 function buildSky(){
   const geo=new THREE.SphereGeometry(1400,24,16);
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -876,14 +881,14 @@ function buildWorld(L){
 
 /* ---------- الطيارة ---------- */
 const PLANE={};
-function planeTex(){
+function planeTex(rx,ry,body){
   /* معدن مطلي حقيقي + خطوط ألواح وبراشيم — الطيارة هي الحاجة اللي اللاعب بيبص لها اللعبة كلها */
   const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
   const draw=(img)=>{
     if(img) g.drawImage(img,0,0,256,256); else { g.fillStyle='#b9c0c6'; g.fillRect(0,0,256,256); }
     g.strokeStyle='rgba(20,24,30,.42)'; g.lineWidth=2;
-    [64,128,192].forEach(y=>{ g.beginPath(); g.moveTo(0,y); g.lineTo(256,y); g.stroke(); });
-    [128].forEach(x=>{ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); });
+    (body?[40,88,136,184,232]:[64,128,192]).forEach(y=>{ g.beginPath(); g.moveTo(0,y); g.lineTo(256,y); g.stroke(); });
+    (body?[64,192]:[128]).forEach(x=>{ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); });
     g.strokeStyle='rgba(255,255,255,.10)'; g.lineWidth=1;
     [66,130,194].forEach(y=>{ g.beginPath(); g.moveTo(0,y); g.lineTo(256,y); g.stroke(); });
     g.fillStyle='rgba(30,34,40,.5)';
@@ -891,7 +896,7 @@ function planeTex(){
     g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(0,0,256,3);
   };
   draw(null);
-  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx||2,ry||2);
   const im=new Image(); im.onload=()=>{ draw(im); t.needsUpdate=true; }; im.src=METALDATA;
   return t;
 }
@@ -899,7 +904,8 @@ function buildPlane(){
   const g=new THREE.Group();
   /* طلاء: أبيض دافئ للجسم، رمادي متوسط للبطن (مش أسود)، أحمر قرمزي، وكحلي للتفاصيل الصغيرة فقط */
   const pTex=planeTex();
-  const paint=new THREE.MeshLambertMaterial({color:0xfff8ee,emissive:0x585a5e,map:pTex});
+  const pTexBody=planeTex(1,1,true);   /* البدن: خطوط حزامية بتكرار ١×١ — الضغط كان بيخفيها */
+  const paint=new THREE.MeshLambertMaterial({color:0xfff8ee,emissive:0x585a5e,map:pTexBody});
   const paintMid=new THREE.MeshLambertMaterial({color:0xb9c6d2,emissive:0x474f5a,map:pTex});
   const crimson=new THREE.MeshLambertMaterial({color:0xc0392b,emissive:0x5e1e14,map:pTex});
   const navy=new THREE.MeshLambertMaterial({color:0x2f4056,emissive:0x1e2a38});
@@ -980,8 +986,8 @@ function buildPlane(){
   const eng=new THREE.Mesh(new THREE.CylinderGeometry(.20,.26,.7,12),new THREE.MeshLambertMaterial({color:0x7d8a99,emissive:0x3a424c})); eng.rotation.x=Math.PI/2; eng.position.z=-7.45; g.add(eng);
   const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x9fe0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.22}));
   flame.scale.set(1.5,.85,1); flame.position.z=-7.7; g.add(flame); PLANE.flame=flame;
-  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshBasicMaterial({map:TX.shadow,color:0x03080c,transparent:true,opacity:.62,depthWrite:false}));
-  shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; shadow.renderOrder=6; PLANE.shadow=shadow;
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshBasicMaterial({map:TX.shadow,color:0x000000,transparent:true,opacity:.88,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; shadow.renderOrder=20; shadow.material.depthTest=true; PLANE.shadow=shadow;
   g.scale.setScalar(1.0);
   return g;
 }
@@ -1394,10 +1400,11 @@ function updatePlayer(dt){
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ const hh=Math.max(0,Math.min(1,(PL.y-9)/53));
-    const zoff=Math.min(10,(PL.y-1.35)*0.16);
-    PLANE.shadow.position.set(PL.x*.45,1.35,PL.z+zoff);
+    /* الشمس من قدام، فالظل بيتسحب ناحية الكاميرا — ده اللي بيخليه يبان في الكادر */
+    const zoff=-(PL.y-1.35)*0.55;
+    PLANE.shadow.position.set(PL.x*.72,0.45,PL.z+zoff);
     const sc=0.62+hh*1.15; PLANE.shadow.scale.set(sc,sc,1);
-    PLANE.shadow.material.opacity=.80-hh*.26; }
+    PLANE.shadow.material.opacity=.92-hh*.34; }
 }
 function aimTarget(){
   let best=null,bd=1e9;
@@ -2346,7 +2353,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r113 · 20:38';
+const BUILD='r114 · 20:42';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const mt=document.createElement('meta'); mt.name='build'; mt.content=BUILD; document.head.appendChild(mt); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -608,51 +608,68 @@ function buildWorld(L){
 const PLANE={};
 function buildPlane(){
   const g=new THREE.Group();
-  const skin=new THREE.MeshLambertMaterial({color:0xc2d3e6,emissive:0x16222e});
-  const skin2=new THREE.MeshLambertMaterial({color:0x54687e,emissive:0x0c1218});
-  const dark=new THREE.MeshLambertMaterial({color:0x2a3644});
-  const gold=new THREE.MeshLambertMaterial({color:0xe0aa4a,emissive:0x2a1a02});
-  const wingTop=new THREE.MeshLambertMaterial({color:0xe6edf7,emissive:0x1e2836});
-  const wingBot=new THREE.MeshLambertMaterial({color:0x8698ab,emissive:0x161e28});
-  const wingMat=[skin2,skin2,wingTop,wingBot,skin2,skin2];
-  const glass=new THREE.MeshPhongMaterial({color:0x16394f,shininess:90,specular:0x9fd8ff,transparent:true,opacity:.95});
-  // بدن بمقدمة مدببة
-  const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.15,8.8,16),skin); fus.rotation.x=Math.PI/2; g.add(fus);
-  const spine=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,7.0),skin2); spine.position.set(0,1.02,-.2); g.add(spine);
-  const belly=new THREE.Mesh(new THREE.CylinderGeometry(1.18,.62,3.2,14),skin); belly.rotation.x=Math.PI/2; belly.position.z=-5.6; g.add(belly);
-  const cowl=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.15,1.8,14),skin2); cowl.rotation.x=Math.PI/2; cowl.position.z=4.6; g.add(cowl);
-  const spin=new THREE.Mesh(new THREE.ConeGeometry(.60,1.7,14),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.3; g.add(spin);
-  // قرص مروحة شفاف بدل ريش سودا (الريش كانت بتتقري حطام)
-  const prop=new THREE.Mesh(new THREE.CircleGeometry(1.70,24),new THREE.MeshBasicMaterial({color:0xe8f2ff,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide}));
-  prop.position.z=5.9; g.add(prop); PLANE.prop=prop;
-  const propG=new THREE.Group(); propG.position.z=5.9; g.add(propG); PLANE.propG=propG;
-  // كابينة زجاج
-  const can=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10,0,TAU,0,Math.PI/2),glass);
-  can.position.set(0,1.12,1.7); can.scale.set(.88,.82,1.55); g.add(can);
-  const frame=new THREE.Mesh(new THREE.TorusGeometry(1.02,.09,5,12,Math.PI),dark); frame.position.set(0,.95,2.2); frame.rotation.y=Math.PI/2; g.add(frame);
-  // أجنحة بسماكة وطرف مرفوع
+  /* طلاء: أبيض دافئ للجسم، رمادي متوسط للبطن (مش أسود)، أحمر قرمزي، وكحلي للتفاصيل الصغيرة فقط */
+  const paint=new THREE.MeshLambertMaterial({color:0xf3f0e8,emissive:0x4c4e52});
+  const paintMid=new THREE.MeshLambertMaterial({color:0xa3b1c0,emissive:0x3f4854});
+  const crimson=new THREE.MeshLambertMaterial({color:0xc0392b,emissive:0x5e1e14});
+  const navy=new THREE.MeshLambertMaterial({color:0x2f4056,emissive:0x1e2a38});
+  const gold=new THREE.MeshLambertMaterial({color:0xe0aa4a,emissive:0x3a2606});
+  const wingMat=[paintMid,paintMid,paint,paintMid,paintMid,paintMid];
+  const glass=new THREE.MeshPhongMaterial({color:0x8fd2ee,shininess:150,specular:0xffffff,transparent:true,opacity:.62});
+  /* بدن: قدام مدبب، ووسط أسطواني، وذيل مخروطي بيخلص في نقطة (مش قرص مسطح) */
+  const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.34,1.34,7.2,18),paint); fus.rotation.x=Math.PI/2; fus.position.z=1.1; g.add(fus);
+  const nose=new THREE.Mesh(new THREE.CylinderGeometry(.30,1.34,2.5,18),paint); nose.rotation.x=Math.PI/2; nose.position.z=5.95; g.add(nose);
+  const tailCone=new THREE.Mesh(new THREE.CylinderGeometry(1.34,.30,5.0,18),paint); tailCone.rotation.x=Math.PI/2; tailCone.position.z=-4.9; g.add(tailCone);
+  const cowl=new THREE.Mesh(new THREE.CylinderGeometry(1.36,1.20,1.1,18),crimson); cowl.rotation.x=Math.PI/2; cowl.position.z=5.0; g.add(cowl);
+  const spin=new THREE.Mesh(new THREE.ConeGeometry(.52,1.5,16),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.9; g.add(spin);
+  const prop=new THREE.Mesh(new THREE.CircleGeometry(1.75,26),new THREE.MeshBasicMaterial({color:0xe8f2ff,transparent:true,opacity:.05,depthWrite:false,side:THREE.DoubleSide}));
+  prop.position.z=6.35; g.add(prop); PLANE.prop=prop;
+  const propG=new THREE.Group(); propG.position.z=6.35; g.add(propG); PLANE.propG=propG;
+  /* كابينة زجاج: قبة شفافة بلمعة + قمرة غامقة جواها + شعرة ضوء */
+  const canIn=new THREE.Mesh(new THREE.BoxGeometry(1.34,.62,2.3),navy); canIn.position.set(0,1.02,2.3); g.add(canIn);
+  const can=new THREE.Mesh(new THREE.SphereGeometry(1.0,18,12,0,TAU,0,Math.PI*.56),glass);
+  can.position.set(0,1.22,2.3); can.scale.set(.94,1.06,1.86); g.add(can);
+  const shine=new THREE.Mesh(new THREE.BoxGeometry(.10,.045,1.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+  shine.position.set(.46,1.95,2.25); shine.rotation.y=.06; g.add(shine);
+  const frame=new THREE.Mesh(new THREE.TorusGeometry(1.0,.075,5,14,Math.PI),navy); frame.position.set(0,.98,3.05); frame.rotation.y=Math.PI/2; g.add(frame);
+  /* خط الطلاء الأحمر على طول البدن */
   [-1,1].forEach(s2=>{
-    const w=new THREE.Mesh(new THREE.BoxGeometry(7.2,.62,3.1),wingMat);
-    w.position.set(s2*4.3,.12,.5); w.rotation.z=s2*0.13; w.rotation.y=s2*0.13; g.add(w);
-    const lead=new THREE.Mesh(new THREE.BoxGeometry(7.0,.34,.46),gold);
-    lead.position.set(s2*4.3,.30,2.0); lead.rotation.z=s2*0.13; lead.rotation.y=s2*0.13; g.add(lead);
-    const winglet=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,1.15),skin2);
-    winglet.position.set(s2*7.75,.34,.5); winglet.rotation.z=-s2*0.42; winglet.rotation.y=s2*0.13; g.add(winglet);
-    // علامة على الجناح (شعار دائري)
-    const mark=new THREE.Mesh(new THREE.CircleGeometry(.72,14),new THREE.MeshBasicMaterial({color:0xe0aa4a}));
-    mark.rotation.x=-Math.PI/2; mark.position.set(s2*4.2,.28,.6); g.add(mark);
-    const mark2=new THREE.Mesh(new THREE.CircleGeometry(.34,12),new THREE.MeshBasicMaterial({color:0x24384a}));
-    mark2.rotation.x=-Math.PI/2; mark2.position.set(s2*4.2,.30,.6); g.add(mark2);
-    const nav=new THREE.Mesh(new THREE.SphereGeometry(.26,6,6),new THREE.MeshBasicMaterial({color:s2>0?0x54ff8a:0xff4a4a}));
-    nav.position.set(s2*6.5,.85,.35); g.add(nav);
+    const ch=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,5.9),crimson); ch.position.set(s2*1.30,.14,1.0); g.add(ch);
   });
-  // ذيل رأسي وأفقي
-  // ذيل رأسي: مثلث مكتسح (swept) بسماكة، وشرائط مائلة على نفس الكسحة
+  /* أجنحة: سطح فاتح، بطن متوسط، طرف أحمر، حافة أمامية ذهبية */
+  [-1,1].forEach(s2=>{
+    const w=new THREE.Mesh(new THREE.BoxGeometry(7.0,.55,3.0),wingMat);
+    w.position.set(s2*4.25,.05,.4); w.rotation.z=s2*0.12; w.rotation.y=s2*0.10; g.add(w);
+    const tip=new THREE.Mesh(new THREE.BoxGeometry(1.05,.58,3.02),crimson);
+    tip.position.set(s2*7.15,.36,.4); tip.rotation.z=s2*0.12; tip.rotation.y=s2*0.10; g.add(tip);
+    const lead=new THREE.Mesh(new THREE.BoxGeometry(6.9,.24,.40),gold);
+    lead.position.set(s2*4.25,.24,1.86); lead.rotation.z=s2*0.12; lead.rotation.y=s2*0.10; g.add(lead);
+    const winglet=new THREE.Mesh(new THREE.BoxGeometry(.14,.74,1.1),crimson);
+    winglet.position.set(s2*7.78,.62,.4); winglet.rotation.z=-s2*0.36; g.add(winglet);
+    const nav=new THREE.Mesh(new THREE.SphereGeometry(.24,7,7),new THREE.MeshBasicMaterial({color:s2>0?0x54ff8a:0xff4a4a}));
+    nav.position.set(s2*7.35,.60,1.2); g.add(nav);
+    const mark=new THREE.Mesh(new THREE.CircleGeometry(.62,14),crimson);
+    mark.rotation.x=-Math.PI/2; mark.position.set(s2*4.6,.34,.55); g.add(mark);
+    const mark2=new THREE.Mesh(new THREE.CircleGeometry(.30,12),new THREE.MeshBasicMaterial({color:0xf3f0e8}));
+    mark2.rotation.x=-Math.PI/2; mark2.position.set(s2*4.6,.36,.55); g.add(mark2);
+  });
+  /* مثبت أفقي حقيقي على الذيل + أطرافه حمرا */
+  [-1,1].forEach(s2=>{
+    const st=new THREE.Mesh(new THREE.BoxGeometry(4.4,.50,1.95),wingMat);
+    st.position.set(s2*2.60,1.42,-5.35); st.rotation.z=s2*0.20; g.add(st);
+    const stTip=new THREE.Mesh(new THREE.BoxGeometry(1.0,.52,1.97),crimson);
+    stTip.position.set(s2*4.42,1.80,-5.35); stTip.rotation.z=s2*0.20; g.add(stTip);
+  });
+  /* مثبت أفقي على قمة الذيل (T-tail) — بيبان من الكاميرا الخلفية مهما كان الميل */
+  const tbar=new THREE.Mesh(new THREE.BoxGeometry(6.6,.40,1.30),wingMat);
+  tbar.position.set(0,3.52,-4.95); g.add(tbar);
+  const tbarL=new THREE.Mesh(new THREE.BoxGeometry(.95,.44,1.34),crimson); tbarL.position.set(-3.0,3.52,-4.95); g.add(tbarL);
+  const tbarR=new THREE.Mesh(new THREE.BoxGeometry(.95,.44,1.34),crimson); tbarR.position.set(3.0,3.52,-4.95); g.add(tbarR);
+  /* ذيل رأسي مكتسح: النص التحتاني أحمر والنص العلوي أبيض، والحد بينهم ماشي مع الكسحة */
   function prismZY(pts,t,mat,tTop){
     const v=[],n=pts.length;
     let y0=1e9,y1=-1e9; for(let i=0;i<n;i++){ if(pts[i][1]<y0)y0=pts[i][1]; if(pts[i][1]>y1)y1=pts[i][1]; }
     const hxOf=y=>0.5*(t+(tTop===undefined?t:tTop)*((y1>y0)?(y-y0)/(y1-y0):0));
-    const hx=hxOf(y0);
     for(let i=1;i<n-1;i++){
       const a0=hxOf(pts[0][1]),ai=hxOf(pts[i][1]),aj=hxOf(pts[i+1][1]);
       v.push(a0,pts[0][1],pts[0][0], ai,pts[i][1],pts[i][0], aj,pts[i+1][1],pts[i+1][0]);
@@ -667,16 +684,12 @@ function buildPlane(){
     bg.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); bg.computeVertexNormals();
     return new THREE.Mesh(bg,mat);
   }
-  const finMat=new THREE.MeshLambertMaterial({color:0xdfe4ea,emissive:0x4a5566});
-  const fin=prismZY([[-2.90,.25],[-4.35,3.55],[-5.55,3.55],[-5.40,.25]],.62,finMat,.20); g.add(fin);
-  const finRed=new THREE.MeshLambertMaterial({color:0xd2452e,emissive:0x6a2418});
-  const band=prismZY([[-3.30,.25],[-4.50,3.55],[-4.92,3.55],[-3.72,.25]],.66,finRed,.24); g.add(band);
-  // شريط خلفي رقيق بنفس لون الجسم حتى لا يبان الذيل لوحًا غامقًا
-  const stab=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,1.8),wingMat); stab.position.set(0,.55,-4.4); g.add(stab);
-  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.40,.50,1.2,12),skin2); eng.rotation.x=Math.PI/2; eng.position.z=-5.6; g.add(eng);
-  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.34,.44,.5,12),new THREE.MeshBasicMaterial({color:0x2a5a78})); nozzle.rotation.x=Math.PI/2; nozzle.position.z=-6.35; g.add(nozzle);
+  const finLow=prismZY([[-2.55,.30],[-3.72,2.30],[-5.56,2.30],[-5.50,.30]],.95,crimson,.50); g.add(finLow);
+  const finUp=prismZY([[-3.72,2.30],[-4.48,3.75],[-5.62,3.75],[-5.56,2.30]],.50,paint,.28); g.add(finUp);
+  /* فوهة ولهب */
+  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.20,.26,.7,12),new THREE.MeshLambertMaterial({color:0x7d8a99,emissive:0x3a424c})); eng.rotation.x=Math.PI/2; eng.position.z=-7.45; g.add(eng);
   const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x9fe0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.22}));
-  flame.scale.set(1.5,.85,1); flame.position.z=-6.9; g.add(flame); PLANE.flame=flame;
+  flame.scale.set(1.5,.85,1); flame.position.z=-7.7; g.add(flame); PLANE.flame=flame;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.6,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.10,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; PLANE.shadow=shadow;
   g.scale.setScalar(1.0);
@@ -1551,12 +1564,12 @@ function runSim(){
   for(let i=0;i<LEVELS.length;i++){
     startLevel(i);
     const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs};
-    let steps=0; const max=60*420;
-    while((G.phase==='play'||G.phase==='dying')&&steps<max){ botThink(); step(1/60); steps++; }
+    let steps=0,bT=0; const max=60*420;
+    while((G.phase==='play'||G.phase==='dying')&&steps<max){ if(G.boss&&!bT)bT=steps/60; botThink(); step(1/60); steps++; }
     const shots=G.stats.shots-s0.shots, hits=G.stats.hits-s0.hits;
     const L={lvl:i+1,name:LEVELS[i].name,timeSec:+(steps/60).toFixed(1),
       shots:shots,hits:hits,acc:shots?Math.round(hits/shots*100):0,
-      dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),bombs:G.stats.bombs-s0.bombs,
+      dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),bombs:G.stats.bombs-s0.bombs,bossAt:+bT.toFixed(1),
       won:(G.phase==='clear'||G.phase==='win'||G.phase==='dying'),bossHP:0};
     out.levels.push(L); out.total+=L.timeSec;
     if(!L.won){ out.ok=false; out.failAt=i+1; break; }

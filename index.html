@@ -1567,7 +1567,8 @@ function updateBoss(e,dt){
   const cx=Math.sin(e.t*.55)*30;
   e.x=lerp(e.x,cx,1-Math.pow(.06,dt));
   e.y=Math.sin(e.t*.9)*1.6;
-  e.z=lerp(e.z,PL.z+235,1-Math.pow(.5,dt));
+  /* ٢٣٥ كان بيخلي البوس ١٢٪ من ارتفاع الشاشة — ديكور. ١٦٥ بيخليه ~١٩٪ */
+  e.z=lerp(e.z,PL.z+140,1-Math.pow(.5,dt));
   e.mesh.position.set(e.x,e.y,e.z);
   e.mesh.rotation.z=Math.sin(e.t*.8)*.03;
   const ud=e.mesh.userData;
@@ -2070,7 +2071,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r69 · 14:15';
+const BUILD='r70 · 14:19';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

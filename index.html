@@ -441,6 +441,7 @@ function makeWater(){
     fragmentShader:`
       uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,midc,fogc,tint; uniform sampler2D nrm; varying vec3 vW;
       mat2 rot2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
+      float aaF(float ph){ float pw=6.2831853/max(fwidth(ph),1e-5); return smoothstep(2.5,4.5,pw); }
       void main(){
         vec2 p=vW.xz;
         vec2 u1=rot2(0.35)*p*0.011+vec2(t*0.006,t*0.014);
@@ -466,11 +467,13 @@ function makeWater(){
         vec2 d5=mix(vec2(-0.78,-0.62),perp,0.40);
         vec2 pg=p*mix(1.0,0.30,nearR);
         vec2 g=vec2(0.0); float ph;
-        ph=dot(pg,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.62;
-        ph=dot(pg,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.50;
-        ph=dot(pg,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.15;
-        ph=dot(pg,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.06;
-        ph=dot(pg,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.03;
+        ph=dot(pg,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.62*aaF(ph);
+        ph=dot(pg,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.50*aaF(ph);
+        ph=dot(pg,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.15*aaF(ph);
+        ph=dot(pg,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.06*aaF(ph);
+        ph=dot(pg,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.03*aaF(ph);
+        vec2 d6=normalize(vec2(0.34,0.94));
+        ph=dot(p,d6)*5.8+t*4.2; g+=d6*5.8*cos(ph)*0.11*nearR*aaF(ph);
         N+=vec3(g.x,0.0,g.y)*nearR*0.34*(0.55+0.90*n2.r);
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
@@ -505,7 +508,7 @@ function makeWater(){
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
         col+=vec3(1.0,0.96,0.88)*sunCol*1.25;
-        float alpha=mix(0.90,0.52,fres);
+        float alpha=clamp(mix(0.90,0.52,fres)+ripL*0.20,0.34,0.96);
         gl_FragColor=vec4(col,alpha);
       }
 `,fog:false,transparent:true});
@@ -705,13 +708,15 @@ function buildLandmarks(L){
 }
 
 /* ---------- بناء عالم المرحلة ---------- */
-let boats=[],wakes=[],bows=[];
+let boats=[],wakes=[],bows=[],boatRefl=[],boatSh=[];
 function buildWorld(L){
   while(worldRoot.children.length){ const c=worldRoot.children.pop(); }
   boats=[]; wakes=[]; bows=[];
   const wtr=makeWater(); wtr.receiveShadow=false; wtr.castShadow=false; worldRoot.add(wtr);
   const banks=buildBanks(L); banks.traverse(o=>{ if(o.isMesh){o.receiveShadow=true; o.castShadow=true;} }); worldRoot.add(banks);
   const city=buildCity(L); city.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){o.castShadow=true; o.receiveShadow=true;} }); worldRoot.add(city);
+  const mcache=new Map();
+  const darkM=(m)=>{ if(!mcache.has(m)){ const n=m.clone(); n.side=THREE.DoubleSide; if(n.color&&n.color.multiplyScalar) n.color.multiplyScalar(0.40); mcache.set(m,n);} return mcache.get(m); };
   /* الجسور اتشالت من مسار الطيران — كانت بتقطع الكادر */
   const makers=[makeFelucca,makeMotorBoat,makeBarge];
   const nBoat=Math.round((L.boats||16)*2), nCross=Math.round(nBoat*0.68), bank=L.bankX||84;
@@ -742,12 +747,18 @@ function buildWorld(L){
     wk.material.opacity=.55;
     wk.rotation.set(-Math.PI/2,0,(cross?Math.PI/2:0)+(Math.random()*0.12-0.06));
     wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
+    /* ظل تلامس داكن تحت المركب + نسخة مقلوبة في المية */
+    const rr=o.userData.cr*1.7;
+    const shm=new THREE.Mesh(new THREE.PlaneGeometry(rr*2.2,rr*2.2),new THREE.MeshBasicMaterial({map:TX.glow,color:0x160b06,transparent:true,opacity:.5,depthWrite:false,fog:true}));
+    shm.rotation.x=-Math.PI/2; shm.position.set(o.position.x,0.10,o.position.z); shm.renderOrder=4; worldRoot.add(shm); boatSh.push(shm);
+    const rm=o.clone(true);
+    rm.traverse(x=>{ if(x.isMesh){ x.material=Array.isArray(x.material)?x.material.map(darkM):darkM(x.material); x.castShadow=false; x.receiveShadow=false; } });
+    rm.scale.set(o.scale.x,-o.scale.y,o.scale.z); rm.position.copy(o.position); rm.rotation.copy(o.rotation);
+    worldRoot.add(rm); boatRefl.push(rm);
   }
   const land=buildLandmarks(L); worldRoot.add(land);
   /* انعكاس الضفة والمباني في المية — نسخة مقلوبة تحت مستوى الماء، والمية شفافة شوية فبتشوفها */
   const refl=new THREE.Group(); refl.name='refl'; refl.scale.y=-1.0;
-  const mcache=new Map();
-  const darkM=(m)=>{ if(!mcache.has(m)){ const n=m.clone(); n.side=THREE.DoubleSide; if(n.color&&n.color.multiplyScalar) n.color.multiplyScalar(0.40); mcache.set(m,n);} return mcache.get(m); };
   [banks,city,land].forEach(src=>{ const c=src.clone(true); c.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ o.material=Array.isArray(o.material)?o.material.map(darkM):darkM(o.material); o.castShadow=false; o.receiveShadow=false; } }); refl.add(c); });
   worldRoot.add(refl);
 }
@@ -2016,7 +2027,8 @@ function step(dt){
     const wk=wakes[bi];
     /* المراكب البعيدة بتبلع draw call من غير ما تبان: الضباب بيبدأ عند ١٧٠ */
     { const dzB=b.position.z-PL.z, vis=(dzB<300&&dzB>-45);
-      if(b.visible!==vis){ b.visible=vis; if(wk) wk.visible=vis; } }
+      if(b.visible!==vis){ b.visible=vis; if(wk) wk.visible=vis;
+        const rr0=boatRefl[bi]; if(rr0) rr0.visible=vis; const ss0=boatSh[bi]; if(ss0) ss0.visible=vis; } }
     if(u.axis==='x'){
       if(wk) wk.position.set(b.position.x-u.dirx*9.0,1.45,b.position.z);
       b.position.y=u.base+Math.sin(G.time*1.2+u.ph)*.35;
@@ -2042,6 +2054,8 @@ function step(dt){
       b.rotation.x=-.13*u.sh+Math.sin(G.time*9.5)*.06*u.sh;
       b.position.y+=Math.sin(G.time*14)*.55*u.sh;
     }
+    const rf=boatRefl[bi]; if(rf){ rf.position.copy(b.position); rf.rotation.copy(b.rotation); }
+    const sf=boatSh[bi]; if(sf){ sf.position.set(b.position.x,0.10,b.position.z); }
   }
   if(G.phase==='dying'){
     G.deathT-=dt;
@@ -2185,7 +2199,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r106 · 20:47';
+const BUILD='r107 · 21:10';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

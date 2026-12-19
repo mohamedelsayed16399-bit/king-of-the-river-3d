@@ -406,15 +406,20 @@ function makeWater(){
         float nearR=1.0-smoothstep(12.0,200.0,d);
         float fade=1.0-smoothstep(150.0,900.0,d);
         float hgt=n1.r*0.5+n2.r*0.3+n3.r*0.2;
-        vec3 N=normalize(vec3(n1.x*0.16+n2.x*0.13+n3.x*0.09,1.0,n1.y*0.16+n2.y*0.13+n3.y*0.09+(hgt-0.5)*0.10));
-        N+=vec3(n4.x*0.34,0.0,n4.y*0.34)*nearR;
+        vec3 N=normalize(vec3(n1.x*0.20+n2.x*0.17+n3.x*0.12,1.0,n1.y*0.20+n2.y*0.17+n3.y*0.12+(hgt-0.5)*0.10));
+        N+=vec3(n4.x*0.46,0.0,n4.y*0.46)*nearR;
+        vec2 sunAz=normalize(vec2(sun.x,sun.z)+vec2(0.0008,0.0008));
+        vec2 perp=vec2(-sunAz.y,sunAz.x);
+        vec2 d1=mix(vec2(0.86,0.51),perp,0.78), d2=mix(vec2(-0.42,0.91),perp,0.66);
+        vec2 d3=mix(vec2(0.97,-0.24),perp,0.84), d4=mix(vec2(0.15,-0.99),perp,0.58);
+        vec2 d5=mix(vec2(-0.78,-0.62),perp,0.40);
         vec2 g=vec2(0.0); float ph;
-        ph=dot(p,vec2(0.86,0.51))*0.52+t*1.10; g+=vec2(0.86,0.51)*0.52*cos(ph)*0.55;
-        ph=dot(p,vec2(-0.42,0.91))*0.78+t*1.55; g+=vec2(-0.42,0.91)*0.78*cos(ph)*0.45;
-        ph=dot(p,vec2(0.97,-0.24))*1.15+t*2.00; g+=vec2(0.97,-0.24)*1.15*cos(ph)*0.34;
-        ph=dot(p,vec2(0.15,-0.99))*1.70+t*2.60; g+=vec2(0.15,-0.99)*1.70*cos(ph)*0.24;
-        ph=dot(p,vec2(-0.78,-0.62))*2.40+t*3.20; g+=vec2(-0.78,-0.62)*2.40*cos(ph)*0.15;
-        N+=vec3(g.x,0.0,g.y)*nearR*0.42*(0.55+0.90*n2.r);
+        ph=dot(p,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.55;
+        ph=dot(p,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.42;
+        ph=dot(p,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.26;
+        ph=dot(p,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.16;
+        ph=dot(p,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.11;
+        N+=vec3(g.x,0.0,g.y)*nearR*0.56*(0.55+0.90*n2.r);
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
@@ -2009,7 +2014,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r53 · 08:35';
+const BUILD='r54 · 11:32';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

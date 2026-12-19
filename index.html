@@ -532,15 +532,21 @@ function makeWater(){
         float wdt=mix(5.0,90.0,smoothstep(0.0,800.0,along));
         float cmask=exp(-pow(lat/max(wdt,1.0),1.5));
         float wob=sin(along*0.09+t*1.1)*3.0+sin(along*0.037-t*0.6)*6.0;
-        float lat2=lat+wob;
+        float lat2=lat+wob+(n4.g-0.5)*7.0+(n5.r-0.5)*3.0;   /* r119: كسر تماثل العمود — مش مرآة */
+        /* r119: بنية اللمعة زي ما هي، بس مضروبة في كسّارة ضوضاء — النقش المنتظم ميبانش كشبكة */
         float brk=smoothstep(0.12,0.95,0.5+0.5*sin(along*0.47+t*2.9)*cos(lat2*2.3-t*2.0));
         brk=mix(brk,0.5+0.5*sin(lat2*3.4+t*2.3),0.42);
         brk*=0.55+0.45*sin(along*0.17+t*2.1);
         brk=0.30+0.70*brk;
+        float brkMask=smoothstep(0.16,0.82,n4.r*0.62+n5.g*0.38);
+        brk*=0.34+0.66*brkMask;
+        brk*=0.72+0.28*sin(along*0.043-t*0.5);
+        brk+=0.30*cmask*cmask;
+        brk+=0.28*smoothstep(0.60,0.95,n5.g*n3.r*1.6);
         float sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
-        col+=vec3(1.0,0.96,0.88)*sunCol*1.25;
+        col+=vec3(1.0,0.96,0.88)*sunCol*1.62;
         float alpha=clamp(mix(0.90,0.52,fres)+ripL*0.11,0.34,0.96);
         gl_FragColor=vec4(col,alpha);
       }
@@ -2409,7 +2415,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r118 · 21:56';
+const BUILD='r119 · 22:05';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

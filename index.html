@@ -383,12 +383,17 @@ function initGL(){
   renderer.setClearColor(0x0a2233,1);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+  renderer.shadowMap.enabled=(new URLSearchParams(location.search).get('sh')!=='0'); renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),170,980);
   scene.add(worldRoot);
   camera=new THREE.PerspectiveCamera(70,GL.w/GL.h,1,1600);
   camera.position.set(0,30,-12);
   const hemi=new THREE.HemisphereLight(0xffd0a0,0x10202c,0.45); scene.add(hemi);
   const dir=new THREE.DirectionalLight(0xffcf9e,2.35); dir.position.copy(SUN).multiplyScalar(600); scene.add(dir);
+  /* r96: ظل مسقوط — كاميرا ظل على منطقة اللعب بس */
+  dir.castShadow=true; dir.shadow.mapSize.set(1024,1024); dir.shadow.bias=-0.0009; dir.shadow.normalBias=0.6;
+  const shc=dir.shadow.camera; shc.left=-170; shc.right=170; shc.top=200; shc.bottom=-200; shc.near=40; shc.far=1500; shc.updateProjectionMatrix();
+  dir.target.position.set(0,0,120); scene.add(dir.target); window.__SUN=dir;
   const rim=new THREE.DirectionalLight(0x5f9bff,0.35); rim.position.set(0,120,-500); scene.add(rim);
   buildSky();
   window.addEventListener('resize',GL.size);
@@ -700,9 +705,9 @@ let boats=[],wakes=[],bows=[];
 function buildWorld(L){
   while(worldRoot.children.length){ const c=worldRoot.children.pop(); }
   boats=[]; wakes=[]; bows=[];
-  worldRoot.add(makeWater());
-  worldRoot.add(buildBanks(L));
-  worldRoot.add(buildCity(L));
+  const wtr=makeWater(); wtr.receiveShadow=false; wtr.castShadow=false; worldRoot.add(wtr);
+  const banks=buildBanks(L); banks.traverse(o=>{ if(o.isMesh){o.receiveShadow=true; o.castShadow=true;} }); worldRoot.add(banks);
+  const city=buildCity(L); city.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){o.castShadow=true; o.receiveShadow=true;} }); worldRoot.add(city);
   /* الجسور اتشالت من مسار الطيران — كانت بتقطع الكادر */
   const makers=[makeFelucca,makeMotorBoat,makeBarge];
   const nBoat=Math.round((L.boats||16)*2), nCross=Math.round(nBoat*0.68), bank=L.bankX||84;
@@ -2087,6 +2092,7 @@ function loop(ts){
   if(G.phase!==lastPhase){ lastPhase=G.phase; warmFrames=3; }
   /* 'dead' كمان: من غيرها الانفجار بيتولد ومبيترسمش، واللاعب بيشوف فريم واقف قبل شاشة النهاية */
   const active=(G.phase==='play'||G.phase==='dead'||G.phase==='dying'||G.phase==='clear'||G.phase==='win'||G.phase==='intro');
+  if(window.__SUN){ __SUN.target.position.set(PL.x,0,PL.z+120); __SUN.position.set(PL.x+SUN.x*600, SUN.y*600, PL.z+120+SUN.z*600); __SUN.target.updateMatrixWorld(); }
   if(renderer&&!SIM&&(active||warmFrames>0)){ if(warmFrames>0)warmFrames--; renderer.render(scene,camera); }
 }
 
@@ -2168,7 +2174,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r95 · 17:07';
+const BUILD='r96 · 17:13';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

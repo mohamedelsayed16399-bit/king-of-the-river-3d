@@ -951,11 +951,15 @@ function makeRescue(x,z){
     new THREE.MeshBasicMaterial({color:0xfff6dc,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
   core.position.y=19; g.add(core);
   const top=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xfff0c4,transparent:true,depthWrite:false}));
-  top.scale.setScalar(13); top.position.y=38; g.add(top);
+  top.scale.setScalar(16); top.position.y=38; g.add(top);
+  /* معلم صلب مش نور: النور على نور الأفق بيختفي، والحافة الصلدة هي اللي تتشاف من آخر النهر */
+  const mark=new THREE.Mesh(new THREE.OctahedronGeometry(2.3,0),
+    new THREE.MeshLambertMaterial({color:0xff9a2a,emissive:0x9a3c06}));
+  mark.position.y=38; g.add(mark);
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd98a,transparent:true,depthWrite:false}));
   gl.scale.setScalar(10); gl.position.y=1.6; g.add(gl);
   g.position.set(x,.55,z); scene.add(g);
-  RESCUE.push({g,arms,beam,core,top,gl,t:rnd(0,6),got:false});
+  RESCUE.push({g,arms,beam,core,top,mark,gl,t:rnd(0,6),got:false});
 }
 function updateRescue(dt){
   for(let i=RESCUE.length-1;i>=0;i--){
@@ -973,7 +977,9 @@ function updateRescue(dt){
     r.beam.scale.set(1+pulse*.10,1,1+pulse*.10);
     r.core.material.opacity=(.42+pulse*.20)*fade;
     r.top.material.opacity=.60+pulse*.40;
-    r.top.scale.setScalar(11+pulse*5);
+    r.top.scale.setScalar(14+pulse*6);
+    r.mark.rotation.y+=dt*1.1; r.mark.rotation.z=Math.sin(r.t*.9)*.18;
+    r.mark.scale.setScalar(1+pulse*.22);
     r.gl.material.opacity=.55+pulse*.25;
     if(!r.got){
       const dx=PL.x-r.g.position.x, dy=PL.y-r.g.position.y, dz=PL.z-r.g.position.z;
@@ -982,7 +988,7 @@ function updateRescue(dt){
         G.score+=400; G.hp=Math.min(G.maxHp,G.hp+8);
         toast('أنقذت راكب +400',1.4); Snd.rescue();
         boom(r.g.position.x,r.g.position.y+1.5,r.g.position.z,.6,true);
-        r.beam.visible=false; r.core.visible=false; r.top.visible=false; r.gl.visible=false; updateHUD(true);
+        r.beam.visible=false; r.core.visible=false; r.top.visible=false; r.mark.visible=false; r.gl.visible=false; updateHUD(true);
       } else if(r.g.position.z<PL.z-45){ RESCUE.splice(i,1); scene.remove(r.g); }
     } else if(r.g.position.z<PL.z-60){ RESCUE.splice(i,1); scene.remove(r.g); }
   }
@@ -1797,7 +1803,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r34 · 05:40';
+const BUILD='r35 · 05:47';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

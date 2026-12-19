@@ -235,7 +235,7 @@ function buildTex(){
     const t=new THREE.CanvasTexture(c2); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
   })();
   TX.facade=tex(128,256,(g,w,h)=>{
-    g.fillStyle='#3c4654'; g.fillRect(0,0,w,h);
+    g.fillStyle='#6b7480'; g.fillRect(0,0,w,h);
     for(let y=8;y<h-6;y+=18) for(let x=6;x<w-6;x+=16){
       const lit=Math.random(); g.fillStyle=lit>.45?'rgba(255,214,140,'+(0.55+Math.random()*0.45)+')':(lit>.2?'rgba(150,180,210,.3)':'rgba(24,32,42,.85)');
       g.fillRect(x,y,9,10);
@@ -243,7 +243,7 @@ function buildTex(){
     g.fillStyle='rgba(0,0,0,.35)'; for(let y=0;y<h;y+=64)g.fillRect(0,y,w,2);
   },true);
   TX.facade2=tex(64,128,(g,w,h)=>{
-    g.fillStyle='#48535f'; g.fillRect(0,0,w,h);
+    g.fillStyle='#7c8590'; g.fillRect(0,0,w,h);
     for(let y=4;y<h-3;y+=11) for(let x=4;x<w-3;x+=10){
       g.fillStyle=Math.random()>.4?'rgba(255,198,120,.9)':'rgba(26,34,44,.9)'; g.fillRect(x,y,5,6);
     }
@@ -348,11 +348,14 @@ function makeWater(){
       uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,fogc; uniform sampler2D nrm; varying vec3 vW;
       void main(){
         vec2 p=vW.xz;
-        vec3 n1=texture2D(nrm,p*0.030+vec2(t*0.012,t*0.008)).rgb*2.0-1.0;
-        vec3 n2=texture2D(nrm,p*0.085-vec2(t*0.018,t*0.014)).rgb*2.0-1.0;
+        vec3 n1=texture2D(nrm,vec2(p.x*0.004,p.y*0.055)+vec2(t*0.002,t*0.012)).rgb*2.0-1.0;
+        vec3 n2=texture2D(nrm,vec2(p.x*0.012,p.y*0.16)-vec2(t*0.004,t*0.020)).rgb*2.0-1.0;
         float d=length(cam-vW);
         float fade=1.0-smoothstep(150.0,900.0,d);
-        vec3 N=normalize(vec3((n1.x*1.25+n2.x*0.8),1.0,(n1.y*1.25+n2.y*0.8)));
+        float wv1=sin(vW.z*0.42+t*0.7+n1.y*2.2);
+        float wv2=sin(vW.z*0.17-t*0.45+n2.y*1.6);
+        float longw=wv1*0.55+wv2*0.45;
+        vec3 N=normalize(vec3((n1.x*0.30+n2.x*0.20),1.0,(n1.y*0.30+n2.y*0.20+longw*0.22)));
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
         float fres=pow(1.0-max(dot(N,V),0.0),4.0);
@@ -365,11 +368,15 @@ function makeWater(){
         float spec=pow(max(dot(R,L),0.0),180.0);
         float sheen=pow(max(dot(R,L),0.0),10.0);
         col+=vec3(1.0,0.92,0.78)*spec*1.6+vec3(1.0,0.78,0.55)*sheen*0.22;
-        float crest=smoothstep(0.60,0.95,n2.x*0.5+0.5)*fade;
-        col+=vec3(0.9,0.95,1.0)*crest*0.10;
-        float streak=exp(-abs(vW.x-cam.x)*0.022)*smoothstep(40.0,620.0,d);
-        col+=vec3(1.0,0.62,0.34)*streak*0.55;
-        col+=vec3(1.0,0.75,0.5)*pow(max(0.0,1.0-abs(vW.x-cam.x)*0.006),3.0)*0.10;
+        float crest=smoothstep(0.72,0.98,n2.x*0.5+0.5)*fade;
+        col+=vec3(0.95,0.97,1.0)*crest*0.045;
+        float bd=abs(abs(vW.x)-58.0);
+        float rl=smoothstep(26.0,0.0,bd)*(0.5+0.5*sin(vW.z*0.55+n1.x*7.0));
+        col=mix(col,vec3(1.0,0.72,0.42),rl*0.20);
+        col+=vec3(1.0,0.82,0.62)*max(0.0,longw)*0.035*fade;
+        float streak=exp(-abs(vW.x-cam.x)*0.030)*smoothstep(10.0,520.0,d);
+        col+=vec3(1.0,0.60,0.32)*streak*0.85;
+        col+=vec3(1.0,0.78,0.52)*pow(max(0.0,1.0-abs(vW.x-cam.x)*0.010),2.0)*0.18;
         float bank=smoothstep(50.0,60.0,abs(vW.x));
         col=mix(col,vec3(0.30,0.33,0.28),bank*0.55);
         col=mix(col,fogc,smoothstep(220.0,1050.0,d));
@@ -409,8 +416,8 @@ function buildCity(L){
     const s=i%2?1:-1, near=i%3===0, w=rnd(12,26), h=near?rnd(40,110)*(L.tall?1.3:1):rnd(14,64)*(L.tall?1.4:1), dep=rnd(12,26);
     d.position.set(s*(near?rnd(L.bankX||80,(L.bankX||80)+40):rnd((L.bankX||80)+40,300)), h/2+2, rnd(-260,L.len+520));
     d.rotation.set(0,rnd(-.25,.25),0); d.scale.set(w,h,dep); d.updateMatrix();
-    if(i1&&a<i1.count){ i1.setMatrixAt(a,d.matrix); col.setHSL(rnd(.06,.12),rnd(.1,.35),rnd(.35,.62)); i1.setColorAt(a,col); a++; }
-    else if(b<i2.count){ i2.setMatrixAt(b,d.matrix); col.setHSL(rnd(.05,.14),rnd(.05,.3),rnd(.32,.6)); i2.setColorAt(b,col); b++; }
+    if(i1&&a<i1.count){ i1.setMatrixAt(a,d.matrix); col.setHSL(rnd(.02,.13),rnd(.08,.55),rnd(.45,.95)); i1.setColorAt(a,col); a++; }
+    else if(b<i2.count){ i2.setMatrixAt(b,d.matrix); col.setHSL(rnd(.03,.14),rnd(.05,.5),rnd(.4,.92)); i2.setColorAt(b,col); b++; }
   }
   i1.count=a; i2.count=b; i1.instanceMatrix.needsUpdate=true; i2.instanceMatrix.needsUpdate=true;
   if(i1.instanceColor)i1.instanceColor.needsUpdate=true; if(i2.instanceColor)i2.instanceColor.needsUpdate=true;
@@ -489,9 +496,12 @@ function buildLandmarks(L){
     [[-270,820,200,130],[-350,1120,160,104],[-205,1260,130,84]].forEach(([x,z,w,h])=>{
       const p2=new THREE.Mesh(new THREE.ConeGeometry(w,h,4),pm); p2.position.set(x,h/2-4,z); p2.rotation.y=Math.PI/4; g.add(p2);
     });
-    const tower=new THREE.Mesh(new THREE.CylinderGeometry(6,9,130,10),new THREE.MeshLambertMaterial({color:0xd8ccb0}));
-    tower.position.set(150,65,700); g.add(tower);
-    const ring=new THREE.Mesh(new THREE.CylinderGeometry(14,14,7,12),new THREE.MeshBasicMaterial({color:0xffd08a})); ring.position.set(150,104,700); g.add(ring);
+    const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.2,6.5,150,10),new THREE.MeshLambertMaterial({color:0xbfae90}));
+    tower.position.set(210,74,900); g.add(tower);
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(9,9,3,12),new THREE.MeshLambertMaterial({color:0xd8b477})); ring.position.set(210,108,900); g.add(ring);
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(16,14,10,0,TAU,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0x8fae9a}));
+    dome.position.set(-120,52,560); g.add(dome);
+    const dm=new THREE.Mesh(new THREE.CylinderGeometry(16,17,10,14),new THREE.MeshLambertMaterial({color:0xc8b89a})); dm.position.set(-120,45,560); g.add(dm);
   } else if(L.sky==='luxor'){
     const stone=new THREE.MeshLambertMaterial({color:0xc9b183});
     const NCOL=220, cols=new THREE.InstancedMesh(new THREE.CylinderGeometry(2.6,3.0,20,8),stone,NCOL); const d=new THREE.Object3D();
@@ -557,7 +567,7 @@ function buildPlane(){
   const cowl=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.15,1.8,14),skin2); cowl.rotation.x=Math.PI/2; cowl.position.z=4.6; g.add(cowl);
   const spin=new THREE.Mesh(new THREE.ConeGeometry(.62,1.5,12),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.1; g.add(spin);
   // مروحة دوّارة
-  const prop=new THREE.Mesh(new THREE.CircleGeometry(3.1,20),new THREE.MeshBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));
+  const prop=new THREE.Mesh(new THREE.CircleGeometry(2.3,20),new THREE.MeshBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
   prop.position.z=5.6; g.add(prop); PLANE.prop=prop;
   const propG=new THREE.Group(); propG.position.z=5.55; g.add(propG); PLANE.propG=propG;
   for(let i=0;i<3;i++){ const bl=new THREE.Mesh(new THREE.BoxGeometry(.26,5.6,.12),dark); bl.rotation.z=i*Math.PI/3; propG.add(bl); }
@@ -967,29 +977,48 @@ function killEnemy(e,scored){ if(e.shadow){scene.remove(e.shadow);e.shadow=null;
 /* ---------- الزعماء ---------- */
 function makeBossModel(kind){
   const g=new THREE.Group();
-  const steel=new THREE.MeshLambertMaterial({color:0x6e7c88}), dark=new THREE.MeshLambertMaterial({color:0x39434c});
-  const red=new THREE.MeshLambertMaterial({color:0xa3301f}), gold=new THREE.MeshBasicMaterial({color:0xffb347});
-  const hull=new THREE.Mesh(new THREE.BoxGeometry(54,7,16),steel); hull.position.y=1; g.add(hull);
-  const trim=new THREE.Mesh(new THREE.BoxGeometry(54.6,1.1,16.6),gold); trim.position.y=4.3; g.add(trim);
-  const belt=new THREE.Mesh(new THREE.BoxGeometry(55,1.6,17),dark); belt.position.y=4.2; g.add(belt);
-  const bow=new THREE.Mesh(new THREE.ConeGeometry(8,16,4),steel); bow.rotation.x=Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(0,1,-15); g.add(bow);
-  const br=new THREE.Mesh(new THREE.BoxGeometry(16,7,10),red); br.position.set(-4,8.5,0); g.add(br);
-  const win=new THREE.Mesh(new THREE.BoxGeometry(16.4,1.8,10.4),new THREE.MeshBasicMaterial({color:0x7fd7ff})); win.position.set(-4,10.5,0); g.add(win);
-  const stack=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.6,7,8),dark); stack.position.set(-15,9,0); g.add(stack);
+  const steel=new THREE.MeshLambertMaterial({color:0x77848f}), dark=new THREE.MeshLambertMaterial({color:0x2b333c});
+  const red=new THREE.MeshLambertMaterial({color:0xb03422}), gold=new THREE.MeshBasicMaterial({color:0xffb347});
+  const glass=new THREE.MeshBasicMaterial({color:0x8fd8ff});
+  // بدن بمقدمة مدببة
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(58,8,17),steel); hull.position.y=1; g.add(hull);
+  const bow=new THREE.Mesh(new THREE.ConeGeometry(8.6,18,4),steel); bow.rotation.x=Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(0,1,-34); g.add(bow);
+  const stern=new THREE.Mesh(new THREE.BoxGeometry(16,6,15),dark); stern.position.set(0,1.5,30); g.add(stern);
+  const belt=new THREE.Mesh(new THREE.BoxGeometry(58.8,1.4,17.8),dark); belt.position.y=5.2; g.add(belt);
+  const waterline=new THREE.Mesh(new THREE.BoxGeometry(59,1.6,18),red); waterline.position.y=-1.6; g.add(waterline);
+  // الطابق الأول
+  const deck1=new THREE.Mesh(new THREE.BoxGeometry(38,5,13),steel); deck1.position.set(-2,9,0); g.add(deck1);
+  const trim1=new THREE.Mesh(new THREE.BoxGeometry(38.4,1.1,13.4),gold); trim1.position.set(-2,11.7,0); g.add(trim1);
+  // الطابق الثاني (القمرة)
+  const deck2=new THREE.Mesh(new THREE.BoxGeometry(20,5,10),red); deck2.position.set(-6,15,0); g.add(deck2);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(20.6,1.9,10.5),glass); win.position.set(-6,16.4,0); g.add(win);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(21,1,10.6),dark); roof.position.set(-6,17.8,0); g.add(roof);
+  // مداخن
+  [-12,2].forEach(x=>{ const f=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.7,8,10),dark); f.position.set(x,20,0); g.add(f);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(2.45,2.45,1.3,10),red); band.position.set(x,22.6,0); g.add(band); });
+  // برجين مدفع: قدام وورا
   const turrets=[];
-  [9,-2].forEach((x,i)=>{
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(3,3.4,2.4,10),dark); base.position.set(x,6,0); g.add(base);
-    const barrel=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,12),steel); barrel.position.set(0,1.2,0); base.add(barrel);
+  [17,-24].forEach(x=>{
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.9,2.8,12),dark); base.position.set(x,7.5,0); g.add(base);
+    const house=new THREE.Mesh(new THREE.BoxGeometry(6,3.4,6),steel); house.position.set(0,1.7,0); base.add(house);
+    const barrel=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,13),dark); barrel.position.set(0,1.6,-5); base.add(barrel);
     turrets.push(barrel);
   });
-  const flag=new THREE.Mesh(new THREE.PlaneGeometry(6,3.4),gold); flag.position.set(-6,15,0); flag.rotation.y=Math.PI/2; g.add(flag);
+  // صواري وأعلام
+  [-30,6].forEach(x=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.36,16,7),dark); m.position.set(x,14,0); g.add(m);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(7,4),gold); fl.position.set(x+3.4,20,0); fl.rotation.y=Math.PI/2; g.add(fl); });
+  // أضواء تحذير
   const lamps=[];
-  [-22,-8,8,22].forEach(x=>{ const l=new THREE.Mesh(new THREE.SphereGeometry(.8,6,6),new THREE.MeshBasicMaterial({color:0xff4a2a}));
-    l.position.set(x,5.4,0); g.add(l); lamps.push(l); });
-  g.userData={turrets,lamps,flag,parts:[]};
-  g.scale.set(1.85,1.8,1.85);
-  if(kind===1){ g.scale.set(2.0,1.95,2.0); }
-  if(kind===2){ const spike=new THREE.Mesh(new THREE.ConeGeometry(4,14,6),gold); spike.rotation.x=Math.PI/2; spike.position.set(0,2,-24); g.add(spike); }
+  [-26,-14,0,14,26].forEach(x=>{ const l=new THREE.Mesh(new THREE.SphereGeometry(1.1,7,6),new THREE.MeshBasicMaterial({color:0xff3a22}));
+    l.position.set(x,6.6,8.2); g.add(l); lamps.push(l); });
+  // موجة تحت المقدمة
+  const wake=new THREE.Mesh(new THREE.PlaneGeometry(34,20),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.55,depthWrite:false}));
+  wake.rotation.x=-Math.PI/2; wake.position.set(0,.4,-40); g.add(wake);
+  const foam=new THREE.Mesh(new THREE.PlaneGeometry(50,9),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
+  foam.rotation.x=-Math.PI/2; foam.position.set(0,.35,38); g.add(foam);
+  g.userData={turrets,lamps,flag:null,parts:[]};
+  g.scale.set(1.55,1.5,1.55);
+  if(kind===1){ g.scale.set(1.7,1.62,1.7); }
   return g;
 }
 function spawnBoss(opt){

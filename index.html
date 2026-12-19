@@ -406,7 +406,7 @@ function initGL(){
   /* r125: سقف دقة الرسم — ?pr= للتجربة، الافتراضي 1.25 (رسم أقل من دقة الشاشة بحاجة بسيطة) */
   const PRQ=(function(){ const q=new URLSearchParams(location.search).get('pr'); const v=q?parseFloat(q):1.25;
     return (isFinite(v)&&v>0.5&&v<=3)?v:1.25; })();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PRQ));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PRQ)*IRQ);
   renderer.setSize(GL.w,GL.h,false);
   renderer.setClearColor(0x0a2233,1);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -473,6 +473,9 @@ function buildSky(){
 /* r127: الاتنين في نفس البناء — ?water=old يشغّل الطريقة القديمة (اللمعة على كل الشاشة)
    و?water=new (الافتراضي) اللمعة جوّه العمود بس. عشان أي A/B يبقى في نفس الـlease ونفس التاب. */
 const WATER_OLD=/[?&]water=old/.test(location.search);
+const WATER_OFF=/[?&]water=off/.test(location.search);   /* r128: ضلع ثالث — المية مش موجودة خالص، عشان نعرف المية بتاخد قد إيه من الـ73 مللي */
+const IRQ=(function(){ const q=new URLSearchParams(location.search).get('ir'); const v=q?parseFloat(q):1.0;
+  return (isFinite(v)&&v>=0.5&&v<=1.0)?v:1.0; })();     /* r128: مقاس الرسم الداخلي — 0.78 مثلًا */
 function makeWater(){
   const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
@@ -574,7 +577,9 @@ function makeWater(){
         gl_FragColor=vec4(col,alpha);
       }
 `,fog:false,transparent:true});
-  const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,12000); waterMat=mat; return m;
+  const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,12000); waterMat=mat;
+  if(WATER_OFF) m.visible=false;
+  return m;
 }
 
 function matBox(w,h,d,color,opts){ return new THREE.MeshLambertMaterial(Object.assign({color:color},opts||{})); }
@@ -2524,7 +2529,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r127 · 23:55';
+const BUILD='r128 · 00:05';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

@@ -63,6 +63,9 @@ canvas{display:block;width:100%;height:100%}
 #pauseBtn.paused .pl{display:block}
 .chk{display:inline-block;width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-2px);margin-right:6px;vertical-align:middle}
 #hitFx{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 38%,rgba(255,40,30,.55) 100%);transition:opacity .25s}
+#prog{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(8,18,30,.55);z-index:6;pointer-events:none}
+#progFill{display:block;height:100%;width:0%;background:linear-gradient(90deg,#4fd0ff,#9be8ff 55%,#ffd479);box-shadow:0 0 8px rgba(120,220,255,.55)}
+#progBoss{position:absolute;right:0;top:-1px;width:6px;height:6px;border-radius:50%;background:#ff7a5c;box-shadow:0 0 8px #ff5530;opacity:.9}
 #perf{position:fixed;bottom:100px;left:8px;right:8px;z-index:9999;display:none;padding:9px 12px;border-radius:10px;background:rgba(4,10,18,.82);color:#8ff0ff;font:700 15px/1.55 ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;pointer-events:none;text-shadow:0 1px 3px #000}
 #lowFx{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px rgba(255,30,20,.75);transition:opacity .5s}
 #toast{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:22px;font-weight:800;color:#ffe6ad;text-shadow:0 3px 16px rgba(0,0,0,.9),0 0 22px rgba(255,180,80,.55);opacity:0;transition:opacity .3s,transform .3s;transform:scale(.85);pointer-events:none}
@@ -113,7 +116,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
       <div class="sq" id="muteBtn"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 9.4h3.6L12 5.6v12.8L7.1 14.6H3.5z" fill="currentColor" stroke="none"/><path class="wv" d="M15.4 8.9a4.6 4.6 0 0 1 0 6.2"/><path class="wv" d="M18.4 6.4a8.6 8.6 0 0 1 0 11.2"/><path class="x" d="M15.6 9.6l5.2 5.2M20.8 9.6l-5.2 5.2"/></svg></div>
       <div class="sq" id="pauseBtn"><svg viewBox="0 0 24 24" width="19" height="19"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><path class="pl" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></div>
     </div>
-    <div id="hitFx"></div><div id="lowFx"></div>
+    <div id="prog"><i id="progFill"></i><b id="progBoss"></b></div><div id="hitFx"></div><div id="lowFx"></div>
     <div id="toast"></div>
     <div id="hint"></div>
   </div>
@@ -1855,6 +1858,10 @@ function updateHUD(force){
   const cb=G.combo>=2?('سلسلة '+ISL('×'+(1+Math.floor(G.combo/4)*0.25).toFixed(2))):'';
   if(force||hudCache.cb!==cb){ $('combo').textContent=cb; hudCache.cb=cb; }
   if(G.boss){ const p=Math.max(0,G.boss.hp/G.boss.maxHp*100); $('bossFill').style.width=p+'%'; }
+  /* شريط التقدّم: اللاعب لازم يحس إنه رايح لحاجة، مش بيطير في نهر مالوش آخر */
+  if(PL.z!==undefined){ const L2=LEVELS[G.lvl]; const pr=L2?Math.max(0,Math.min(1,PL.z/L2.len)):0;
+    const pc=Math.round(pr*100);
+    if(force||hudCache.pr!==pc){ $('progFill').style.width=pc+'%'; hudCache.pr=pc; } }
   const bst=store.get('best',0);
   if(force||hudCache.best!==bst){ $('best').textContent=bst.toLocaleString('en-US'); hudCache.best=bst; }
 }
@@ -2084,7 +2091,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r73 · 14:35';
+const BUILD='r74 · 14:45';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

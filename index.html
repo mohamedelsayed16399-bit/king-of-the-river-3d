@@ -548,7 +548,7 @@ function buildCity(L){
   const m1=new THREE.MeshLambertMaterial({map:TX.facade,color:0xffffff});
   const m2=new THREE.MeshLambertMaterial({map:TX.facade2,color:0xffffff});
   const i1=new THREE.InstancedMesh(box,m1,Math.ceil(n*0.6)), i2=new THREE.InstancedMesh(box,m2,Math.floor(n*0.4));
-  let a=0,b=0; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[];
+  let a=0,b=0; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[], sills=[];
   for(let i=0;i<n;i++){
     const s=i%2?1:-1, near=i%3===0, w=rnd(12,26), dep=rnd(12,26);
     /* r92: ارتفاعات متفاوتة — خط السما مش خط واحد. الـmultiplier بصري بس، مفيش أثر على السيم */
@@ -558,7 +558,7 @@ function buildCity(L){
     d.rotation.set(0,rnd(-.25,.25),0); d.scale.set(w,h,dep); d.updateMatrix();
     if(i>0 && Math.random()<0.55) roofs.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
     /* r94: نتوءات هندسية — بلاطات بلكون ٢٦سم على الوش القريب كل دورين */
-    if(near){ const fl=Math.floor(h/9); for(let f=2;f<fl;f+=2) bals.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); }
+    if(near){ const fl=Math.floor(h/9); for(let f=2;f<fl;f+=2) bals.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); for(let f=3;f<fl;f+=2) sills.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); }
     if(i1&&a<i1.count){ i1.setMatrixAt(a,d.matrix); col.setHSL(rnd(.02,.13),rnd(.08,.55),rnd(.45,.95)); i1.setColorAt(a,col); a++; }
     else if(b<i2.count){ i2.setMatrixAt(b,d.matrix); col.setHSL(rnd(.03,.14),rnd(.05,.5),rnd(.4,.92)); i2.setColorAt(b,col); b++; }
   }
@@ -580,6 +580,12 @@ function buildCity(L){
     for(let i=0;i<bals.length;i++){ const bl=bals[i]; const off=bl.s*(bl.w/2+0.13), cs=Math.cos(bl.rot), sn=Math.sin(bl.rot);
       d.position.set(bl.x+off*cs, bl.y, bl.z-off*sn); d.rotation.set(0,bl.rot,0); d.scale.set(0.5,0.34,bl.dep*0.66); d.updateMatrix(); bM.setMatrixAt(i,d.matrix); }
     bM.instanceMatrix.needsUpdate=true; g.add(bM);
+  }
+  if(sills.length){
+    const sM=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0xcfc6b6}),sills.length);
+    for(let i=0;i<sills.length;i++){ const sl=sills[i]; const off=sl.s*(sl.w/2+0.09), cs=Math.cos(sl.rot), sn=Math.sin(sl.rot);
+      d.position.set(sl.x+off*cs, sl.y, sl.z-off*sn); d.rotation.set(0,sl.rot,0); d.scale.set(0.34,0.22,sl.dep*0.72); d.updateMatrix(); sM.setMatrixAt(i,d.matrix); }
+    sM.instanceMatrix.needsUpdate=true; g.add(sM);
   }
   if(i1.instanceColor)i1.instanceColor.needsUpdate=true; if(i2.instanceColor)i2.instanceColor.needsUpdate=true;
   g.add(i1,i2);
@@ -2179,7 +2185,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r99 · 17:20';
+const BUILD='r100 · 17:23';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

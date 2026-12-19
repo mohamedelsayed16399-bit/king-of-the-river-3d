@@ -1738,7 +1738,7 @@ function startLevel(i){
     if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   buildWorld(L);
-  G.beat22=false;
+  G.beat22=false; G.beat35=false;
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
     if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); } }
@@ -1990,6 +1990,18 @@ function step(dt){
         try{ toast('سلاح ٣ — نار أسرع!',1.9); Snd.pick(); }catch(err){}
         G.shake=Math.max(G.shake,.45);
       }
+      /* موجة تشكيل عند ٣٥ ثانية: حاجة واحدة في نص المرحلة الأولانية */
+      if(G.lvl===0&&!G.beat35&&G.runT>=35){
+        G.beat35=true;
+        try{
+          spawnEnemy('plane',{x:PL.x-18,y:clamp(PL.y+6,12,58),dz:205});
+          spawnEnemy('plane',{x:PL.x,   y:clamp(PL.y,12,58),   dz:190});
+          spawnEnemy('plane',{x:PL.x+18,y:clamp(PL.y+6,12,58),dz:205});
+          /* الموجة بتاخد مكان التوليد العادي: ~٣ توليدات بتتأجل مش بتتضاف */
+          spawnT=Math.max(spawnT,1.6);
+          toast('هجمة جوية!',1.6); Snd.warn();
+        }catch(err){}
+      }
     }
     updateCamera(dt);
   } else if(G.phase==='menu'||G.phase==='intro'||G.phase==='clear'||G.phase==='pause'){
@@ -2102,7 +2114,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r79 · 15:26';
+const BUILD='r80 · 15:32';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

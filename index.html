@@ -360,7 +360,7 @@ function buildTex(){
 /* ---------- المشهد ---------- */
 const GL={w:360,h:800,pr:1};
 let renderer,scene,camera,skyMesh,sunSprite,waterMat,cloudGroup;
-const SUN=new THREE.Vector3(-0.40,0.24,0.88).normalize();   // الشمس قدّام شمال، واطية
+const SUN=new THREE.Vector3(-0.15,0.235,0.96).normalize();   // الشمس قدّام شمال، واطية
 /* ميّة النيل بلون المشهد: القاهرة ميّة باردة تحت عمارة، الأقصر دافية، أسوان فاتحة ونقية */
 const WATERP={
   cairo:{deep:0x05161f, shal:0x0d3f57, fog:0x9c6a52, tint:0x7f93ad},
@@ -416,12 +416,12 @@ function buildSky(){
         c=mix(c,top,smoothstep(0.22,0.92,h));
         c+=vec3(1.0,0.62,0.34)*pow(1.0-h,7.0)*0.30;
         float s=max(dot(normalize(vW),normalize(sun)),0.0);
-        c+=vec3(1.0,0.92,0.72)*pow(s,220.0)*2.2;
-        c+=vec3(1.0,0.74,0.42)*pow(s,14.0)*0.30;
+        c+=vec3(1.0,0.94,0.80)*pow(s,900.0)*1.7;
+        c+=vec3(1.0,0.78,0.48)*pow(s,16.0)*0.24;
         gl_FragColor=vec4(c,1.0); }`});
   skyMesh=new THREE.Mesh(geo,mat); skyMesh.frustumCulled=false; scene.add(skyMesh);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.55}));
-  sp.scale.set(170,170,1); sp.position.copy(SUN).multiplyScalar(900); scene.add(sp); sunSprite=sp;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.42}));
+  sp.scale.set(72,72,1); sp.position.copy(SUN).multiplyScalar(900); scene.add(sp); sunSprite=sp;
   cloudGroup=new THREE.Group(); scene.add(cloudGroup);
   for(let i=0;i<14;i++){
     const c=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.cloud,color:0xffc9a8,transparent:true,depthWrite:false,fog:false,opacity:rnd(.10,.22)}));
@@ -475,48 +475,37 @@ function makeWater(){
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
-        float fres=pow(1.0-max(dot(N,V),0.0),4.0);
-        vec3 col=mix(deep,shal,clamp(0.55+0.35*(hgt-0.5),0.0,1.0));
+        float fres=pow(1.0-max(dot(N,V),0.0),5.0);
         vec3 R=reflect(-V,N);
         float elev=clamp(R.y,0.0,1.0);
-        vec3 skyRefl=mix(skyc,midc,smoothstep(0.02,0.52,elev));
-        skyRefl=mix(skyRefl,topc,smoothstep(0.46,1.06,elev));
-        col=mix(col,skyRefl,0.34+fres*0.58);
-        col=mix(col,vec3(0.30,0.26,0.30),nearR*0.02);
-        float bankRefl=smoothstep(26.0,56.0,abs(vW.x))*(0.55+0.45*n2.r);
-        col=mix(col,vec3(0.22,0.18,0.18),bankRefl*0.28*(1.0-smoothstep(180.0,650.0,d)));
-        vec3 L=normalize(sun);
-        float sp=max(dot(R,L),0.0);
-        float broad=pow(sp,4.5)*(0.40+0.60*n4.r);
-        float glitter=pow(sp,80.0)*(0.28+0.95*n3.r)+pow(sp,360.0)*2.2;
-        float sheen=pow(sp,7.0)*0.20;
-        col+=vec3(1.0,0.84,0.60)*broad*0.80;
-        col+=vec3(1.0,0.94,0.84)*glitter*2.4+vec3(1.0,0.82,0.62)*sheen;
-        vec3 H=normalize(L+V);
-        float nh=max(dot(N,H),0.0);
-        float specW=pow(nh,14.0)*(0.35+0.65*n4.r);
-        float specS=pow(nh,110.0)*(0.30+0.90*n5.r);
-        col+=vec3(1.0,0.82,0.60)*specW*0.19*(0.35+0.65*nearR);
-        col+=vec3(1.0,0.95,0.86)*specS*0.50*(0.30+0.70*nearR);
-        col*=1.0-0.10*(1.0-nh)*nearR;
-        float streak=exp(-abs(vW.x-cam.x)*0.035)*smoothstep(6.0,520.0,d);
-        streak*=smoothstep(0.34,0.70,n3.b*0.5+0.5)*(0.55+0.45*n4.r);
-        col+=vec3(1.0,0.76,0.46)*streak*1.15*(0.30+0.70*smoothstep(0.42,0.78,n4.r))*(0.45+0.55*smoothstep(0.30,0.85,n5.g));
-        float ripple=smoothstep(0.50,0.95,n4.r)*nearR;
-        float chop=(n4.r-0.5)*0.9+(n3.g-0.5)*0.4;
-        col*=1.0+chop*nearR*0.75;
-        col+=vec3(0.72,0.72,0.70)*max(0.0,chop)*nearR*0.22;
-        col+=vec3(0.88,0.95,1.0)*ripple*0.58;
-        col-=vec3(0.06,0.05,0.08)*smoothstep(0.5,0.0,n4.r)*nearR;
-        float crest=smoothstep(0.80,1.0,n3.g*0.5+0.5)*(0.35+0.65*fade);
-        col+=vec3(0.92,0.96,1.0)*crest*0.10;
-        col=mix(col,deep*1.10,smoothstep(170.0,20.0,d)*0.06);
-        col*=1.0+0.30*nearR;
-        col+=vec3(1.0,0.62,0.36)*smoothstep(300.0,950.0,d)*0.10;
-        float bank=smoothstep(50.0,60.0,abs(vW.x));
-        col=mix(col,vec3(0.26,0.26,0.24),bank*0.30);
-        col*=tint;
-        col=mix(col,fogc,smoothstep(220.0,1050.0,d));
+        float hh=clamp(elev*1.25,0.0,1.0);
+        vec3 skyRefl=mix(skyc,midc,smoothstep(0.0,0.30,hh));
+        skyRefl=mix(skyRefl,topc,smoothstep(0.22,0.92,hh));
+        skyRefl+=vec3(1.0,0.62,0.34)*pow(1.0-hh,7.0)*0.18;
+        vec3 col=skyRefl;
+        col*=mix(0.74,1.0,smoothstep(8.0,300.0,d));
+        float ripL=g.x*0.80+g.y*0.80+(n4.r-0.5)*0.30+(n3.g-0.5)*0.16;
+        ripL*=mix(0.30,1.0,fade);
+        col*=1.0+ripL*0.34;
+        col+=skyc*max(0.0,ripL)*0.45*nearR;
+        col-=skyc*max(0.0,-ripL)*0.22*nearR;
+        col*=1.0+fres*0.22;
+        vec2 sd=normalize(vec2(sun.x,sun.z)+vec2(0.0008,0.0008));
+        vec2 dl=vec2(vW.x-cam.x,vW.z-cam.z);
+        float along=dot(dl,sd);
+        float lat=abs(dot(dl,vec2(-sd.y,sd.x)));
+        float wdt=mix(16.0,95.0,1.0-smoothstep(0.0,650.0,along));
+        float cmask=exp(-pow(lat/max(wdt,1.0),1.5));
+        float wob=sin(along*0.09+t*1.1)*3.0+sin(along*0.037-t*0.6)*6.0;
+        float lat2=lat+wob;
+        float brk=smoothstep(0.12,0.95,0.5+0.5*sin(along*0.47+t*2.9)*cos(lat2*2.3-t*2.0));
+        brk=mix(brk,0.5+0.5*sin(lat2*3.4+t*2.3),0.42);
+        brk*=0.55+0.45*sin(along*0.17+t*2.1);
+        brk=0.30+0.70*brk;
+        float sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
+        col=mix(col,fogc,smoothstep(120.0,1000.0,d));
+        col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
+        col+=vec3(1.0,0.96,0.88)*sunCol*(1.30-0.55*smoothstep(30.0,420.0,900.0-along));
         gl_FragColor=vec4(col,1.0);
       }
 `,fog:false});
@@ -2190,7 +2179,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r104 · 19:07';
+const BUILD='r105 · 20:07';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

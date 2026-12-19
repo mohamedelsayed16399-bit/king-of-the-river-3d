@@ -941,7 +941,13 @@ function boatWarn(b,on,pulse){
 function hitBoat(b){
   G.boatCd=1.6; G.stats.boatHits++;
   G.shake=Math.max(G.shake,1.6);
-  try{ Snd.boom(false); splash(b.position.x,b.position.z,2.0); }catch(e){}
+  /* الطيارة بترجع لورا وتتهز، والمركب بيتزق لقدام وبعيد عن خط السير */
+  G.kickT=0;
+  PL.vy=Math.max(PL.vy,7); PL.vx+=(b.position.x>=PL.x?1:-1)*5;
+  const u=b.userData;
+  u.sh=1; u.shx=(b.position.x>=PL.x?1:-1); u.shz=1;
+  try{ Snd.boom(false); splash(b.position.x,b.position.z,2.8);
+       splash(b.position.x+rnd(-2,2),b.position.z+rnd(-3,3),1.4); }catch(e){}
   hurtPlayer(18);
   floatText('-18',PL.x,PL.y+4,PL.z,0xff6a4a);
 }
@@ -1061,7 +1067,7 @@ function updateRescue(dt){
 }
 
 /* ---------- اللاعب ---------- */
-const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,
+const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,kickT:9,
   time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0},
   boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
@@ -1092,8 +1098,12 @@ function updatePlayer(dt){
     shootPlayer();
   }
   const m=PL.mesh; if(!m)return;
+  /* رد فعل الطيارة للخبطة: رعشة تروح لوحدها في أقل من ثانية */
+  G.kickT+=dt;
+  /* الجيبة بتبدأ من أقصى رعشة على طول، عشان أول فريم بعد الخبطة يبان */
+  const kf=G.kickT<1.2?Math.cos(G.kickT*15)*Math.exp(-G.kickT*4.6):0;
   m.position.set(PL.x,PL.y,PL.z);
-  m.rotation.set(PL.pitch,0,PL.roll);
+  m.rotation.set(PL.pitch-kf*.30,0,PL.roll+kf*.42);
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ const hh=Math.max(0,Math.min(1,(PL.y-9)/53));
@@ -1570,7 +1580,7 @@ function startLevel(i){
   const rz=[];
   for(let k=0;k<3;k++){ const zz=L.len*(0.20+0.27*k)+rnd(-60,60); makeRescue(rnd(-38,38),zz); rescueTotal++; rz.push(zz); }
   /* مركب معترض لكل راكب: الخطر بيقف في نفس مكان القرار، مش في حتة تانية من النهر */
-  G.hazZ=rz.map(z=>z-170); G.boatCd=0;
+  G.hazZ=rz.map(z=>z-170); G.boatCd=0; G.kickT=9;
   for(const b of BUL.p)b.on=false; for(const b of BUL.e)b.on=false;
   $('bossWrap').classList.remove('on');
   camPos.set(0,PL.y+7,-15); camera.position.copy(camPos);
@@ -1754,6 +1764,15 @@ function step(dt){
       if(b.position.z>LEVELS[G.lvl].len+400)b.position.z=-100;
       if(b.position.z<-140)b.position.z=LEVELS[G.lvl].len+360;
     }
+    /* دفعة الخبطة: المركب بيتزق فعلاً ويفضل متزوق، وبيتمايل وهو بيبعد */
+    if(u.sh>0){
+      u.sh=Math.max(0,u.sh-dt*1.5);
+      const k=u.sh*u.sh;
+      b.position.x+=u.shx*k*14*dt; b.position.z+=u.shz*k*20*dt;
+      b.rotation.z+=Math.sin(G.time*12)*.34*u.sh;
+      b.rotation.x=-.13*u.sh+Math.sin(G.time*9.5)*.06*u.sh;
+      b.position.y+=Math.sin(G.time*14)*.55*u.sh;
+    }
   }
   if(G.phase==='dying'){
     G.deathT-=dt;
@@ -1872,7 +1891,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r40 · 06:00';
+const BUILD='r42 · 06:03';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

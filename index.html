@@ -1537,12 +1537,33 @@ function updateBoss(e,dt){
 }
 function bossDeath(e){
   G.boss=null; G.hover=false; e.gone=true; hideTel(e);
-  scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
+  if(e.shadow)scene.remove(e.shadow);
   if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); }
-  G.phase='dying'; G.deathT=1.8; G.deathP={x:e.x,y:e.y,z:e.z};
+  G.phase='dying'; G.deathT=2.6; G.deathP={x:e.x,y:e.y,z:e.z};
   addScore(1200+G.lvl*400); floatText('+'+(1200+G.lvl*400),e.x,e.y+22,e.z,0xffd166);
   $('bossWrap').classList.remove('on');
-  boom(e.x,e.y,e.z,2.4,true); Snd.boom(true); G.shake=1.6;
+  /* موت الزعيم لازم يبقى على قد القتال: سلسلة على طول البدن
+     بدل فوّارة واحدة على بعد 235 وحدة */
+  const bx=e.x,by=e.y,bz=e.z,span=64,mesh=e.mesh;
+  /* البارجة نفسها بتتقلب وتغرق، والانفجارات ماشية على طول البدن.
+     لو شيلنا الميش في أول فريم، اللي بيتشال هو اللي اللاعب كان بيضربه. */
+  let st=0;
+  const sink=setInterval(()=>{
+    st+=1/30;
+    mesh.position.y=by-st*5; mesh.position.x=bx+st*6;
+    mesh.rotation.z=Math.min(.7,st*.5); mesh.rotation.x=Math.min(.32,st*.22);
+    if(st>1.8){ clearInterval(sink); scene.remove(mesh); }
+  },33);
+  for(let i=0;i<9;i++){
+    setTimeout(()=>{
+      const k=(i/8-.5)*span;
+      boom(bx+k,by+4+rnd(0,12),bz+rnd(-13,13),2.4+(i%3)*.7,true);
+      if(i===0||i===8) splash(bx+k,bz,2.2);
+      G.shake=Math.max(G.shake,1.05); Snd.boom(i%4===0);
+    },i*135);
+  }
+  setTimeout(()=>{ splash(bx,bz,3.4); ring(bx,by+2,bz,30,0xffd9a0); G.shake=1.9; },1150);
+  boom(bx,by+6,bz,2.4,true); Snd.boom(true); G.shake=1.6;
 }
 
 /* ---------- المكافآت والرصاص والكاميرا ---------- */
@@ -1980,7 +2001,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r51 · 08:27';
+const BUILD='r52 · 08:31';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

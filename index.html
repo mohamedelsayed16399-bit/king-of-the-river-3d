@@ -1862,8 +1862,9 @@ function initInput(){
   const move=e=>{
     if(!INPUT.active||G.phase!=='play')return;
     const r=R();
-    /* الكاميرا بتبص على +z، فمحور x في العالم بيظهر على الشاشة معكوس: سحب لليمين لازم يبقى x سالب */
-    INPUT.steer.x=clamp(-(e.clientX-INPUT.sx)/r,-1,1);
+    /* r103: كان سالب — والقياس على اللايف قال إن السحب لليمين بيحرّك الطيارة شمال.
+       المشهد ملفوف 180°، فـPL.x الموجب = شمال على الشاشة. السحب لليمين بقى موجب. */
+    INPUT.steer.x=clamp((e.clientX-INPUT.sx)/r,-1,1);
     INPUT.steer.y=clamp(-(e.clientY-INPUT.sy)/r,-1,1);
   };
   const up=()=>{ INPUT.active=false; INPUT.steer.x=0; INPUT.steer.y=0; };
@@ -2188,7 +2189,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r102 · 17:30';
+const BUILD='r103 · 18:57';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

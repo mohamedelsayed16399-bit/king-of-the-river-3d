@@ -129,7 +129,8 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
       <b>اسحب</b> بإصبعك على الشاشة تلف وتطلع وتنزل<br>
       <b>الضرب</b> أوتوماتيك — ركّز في المراوغة<br>
       <b>قنبلة</b> بتمسح اللي حواليك · <b>النجوم</b> بتقوّي سلاحك<br>
-      <b>الراكب</b> اللي على الماية — انزل جمبه وأنقذه
+      <b>الراكب</b> اللي على الماية — انزل جمبه وأنقذه<br>
+      <span style="display:block;margin-top:7px"><b>لو متّ</b> بترجع لأول المرحلة بنفس اللي دخلت بيه</span>
     </div>
     <div class="btn" id="startBtn">ابدأ الطلعة</div>
     <div class="btn ghost" id="soundAskBtn">شغّل الصوت</div>
@@ -1738,7 +1739,7 @@ function startLevel(i){
     if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   buildWorld(L);
-  G.beat22=false; G.beat35=false;
+  G.beat22=false; G.beat35=false; G.lvlSnap={score:G.score,wpn:G.wpn,bombs:G.bombs};
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
     if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); } }
@@ -1829,8 +1830,13 @@ function initInput(){
   $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens();
     /* خلصت النيل كله؟ 'جرّب تاني' معناها من أول النهر، مش من آخر مرحلة */
     if(G.phase==='win'){ G.wpn=1; G.bombs=2; G.score=0; resetRunStats(); showIntro(0); }
-    /* الموت في نفس المرحلة: نرجع نطير على طول — نقرة واحدة مش اتنين */
-    else { startLevel(G.lvl); $('hud').classList.add('on'); } });
+    /* الموت في نفس المرحلة: نرجع نطير على طول — نقرة واحدة مش اتنين،
+       وبالحالة اللي دخلت بيها المرحلة: إعادة المرحلة بتمسح مكسبها هي بس */
+    else { const s=G.lvlSnap||{score:G.score,wpn:G.wpn,bombs:G.bombs};
+      startLevel(G.lvl);
+      G.score=s.score; G.wpn=s.wpn; G.bombs=s.bombs;
+      G.lvlSnap={score:s.score,wpn:s.wpn,bombs:s.bombs};
+      updateHUD(true); $('hud').classList.add('on'); } });
   $('homeBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
 }
 function keySteer(){
@@ -2115,7 +2121,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r81 · 15:38';
+const BUILD='r82 · 15:44';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

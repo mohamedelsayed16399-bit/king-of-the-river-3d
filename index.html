@@ -59,6 +59,8 @@ canvas{display:block;width:100%;height:100%}
 #lowFx{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px rgba(255,30,20,.75);transition:opacity .5s}
 #toast{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:22px;font-weight:800;color:#ffe6ad;text-shadow:0 3px 16px rgba(0,0,0,.9),0 0 22px rgba(255,180,80,.55);opacity:0;transition:opacity .3s,transform .3s;transform:scale(.85);pointer-events:none}
 #toast.on{opacity:1;transform:scale(1)}
+#toast.top{top:152px}
+#toast span{display:inline-block;padding:5px 15px;border-radius:999px;background:rgba(12,5,2,.66);box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;text-align:center;background:radial-gradient(ellipse at 50% 32%,rgba(9,26,44,.52),rgba(3,7,13,.88));backdrop-filter:blur(3px);z-index:5}
 .screen.on{display:flex}
 h1{font-size:30px;line-height:1.25;background:linear-gradient(180deg,#fff3cf,#ffbf5e 60%,#e08a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(255,150,40,.35))}
@@ -1377,8 +1379,17 @@ function killEnemy(e,scored){ if(e.shadow){scene.remove(e.shadow);e.shadow=null;
 /* ---------- الزعماء ---------- */
 function makeBossModel(kind){
   const g=new THREE.Group();
-  const steel=new THREE.MeshLambertMaterial({color:0x77848f}), dark=new THREE.MeshLambertMaterial({color:0x2b333c});
-  const red=new THREE.MeshLambertMaterial({color:0xb03422}), gold=new THREE.MeshBasicMaterial({color:0xffb347});
+  /* البارجة لازم تفضل أغمق من السما في كل زاوية: السما غروب فاتح،
+     فأي سطح بياخد ضوء الشمس بيرجع كريمي وبيختفي. الفولاذ هنا أغمق،
+     والوش البعيد عن الشمس ليه أرضية مش سودة. */
+  /* الأسطح الكبيرة بلا إضاءة عن قصد: البارجة بتتقري كسيلويت،
+     وضوء الغروب بيفضل يبيّض أي سطح بيكسب منه. الألوان هنا ثابتة في كل وقت،
+     والتفاصيل الصغيرة بس هي اللي بتاخد ضوء. */
+  const steel=new THREE.MeshBasicMaterial({color:0x46525e}),
+        deck=new THREE.MeshBasicMaterial({color:0x39424c}),
+        dark=new THREE.MeshBasicMaterial({color:0x252c34}),
+        red=new THREE.MeshBasicMaterial({color:0x8e2a1a}),
+        gold=new THREE.MeshBasicMaterial({color:0xd98a2a});
   const glass=new THREE.MeshBasicMaterial({color:0x8fd8ff});
   // بدن بمقدمة مدببة
   const hull=new THREE.Mesh(new THREE.BoxGeometry(58,8,17),steel); hull.position.y=1; g.add(hull);
@@ -1387,7 +1398,7 @@ function makeBossModel(kind){
   const belt=new THREE.Mesh(new THREE.BoxGeometry(58.8,1.4,17.8),dark); belt.position.y=5.2; g.add(belt);
   const waterline=new THREE.Mesh(new THREE.BoxGeometry(59,1.6,18),red); waterline.position.y=-1.6; g.add(waterline);
   // الطابق الأول
-  const deck1=new THREE.Mesh(new THREE.BoxGeometry(38,5,13),steel); deck1.position.set(-2,9,0); g.add(deck1);
+  const deck1=new THREE.Mesh(new THREE.BoxGeometry(38,5,13),deck); deck1.position.set(-2,9,0); g.add(deck1);
   const trim1=new THREE.Mesh(new THREE.BoxGeometry(38.4,1.1,13.4),gold); trim1.position.set(-2,11.7,0); g.add(trim1);
   // الطابق الثاني (القمرة)
   const deck2=new THREE.Mesh(new THREE.BoxGeometry(20,5,10),red); deck2.position.set(-6,15,0); g.add(deck2);
@@ -1412,9 +1423,9 @@ function makeBossModel(kind){
   [-26,-14,0,14,26].forEach(x=>{ const l=new THREE.Mesh(new THREE.SphereGeometry(1.1,7,6),new THREE.MeshBasicMaterial({color:0xff3a22}));
     l.position.set(x,6.6,8.2); g.add(l); lamps.push(l); });
   // موجة تحت المقدمة
-  const wake=new THREE.Mesh(new THREE.PlaneGeometry(34,20),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.55,depthWrite:false}));
+  const wake=new THREE.Mesh(new THREE.PlaneGeometry(26,14),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xdce8ea,transparent:true,opacity:.26,depthWrite:false}));
   wake.rotation.x=-Math.PI/2; wake.position.set(0,.4,-40); g.add(wake);
-  const foam=new THREE.Mesh(new THREE.PlaneGeometry(50,9),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
+  const foam=new THREE.Mesh(new THREE.PlaneGeometry(40,7),new THREE.MeshBasicMaterial({map:TX.cloud,color:0xdce8ea,transparent:true,opacity:.22,depthWrite:false}));
   foam.rotation.x=-Math.PI/2; foam.position.set(0,.35,38); g.add(foam);
   g.userData={turrets,lamps,flag:null,parts:[]};
   g.scale.set(1.55,1.5,1.55);
@@ -1472,15 +1483,15 @@ function drawTel(e,k){
 function spawnBoss(opt){
   const L=LEVELS[G.lvl];
   const e={kind:'boss',hp:L.boss.hp,maxHp:L.boss.hp,r:22,score:1500,t:0,dead:false,phase:0,fireT:1.6,ringT:3.2,spawnT:5,
-    x:0,y:16,z:PL.z+165,vx:0,vy:0,vz:0,mesh:makeBossModel(G.lvl),hitT:0};
+    x:0,y:0,z:PL.z+380,vx:0,vy:0,vz:0,mesh:makeBossModel(G.lvl),hitT:0};
   e.mesh.position.set(e.x,e.y,e.z); scene.add(e.mesh);
   e.cue=makeBossCues(); e.tel=null;
   EN.push(e); G.boss=e; G.hover=true;
   $('bossWrap').classList.add('on'); $('bossName').textContent=L.boss.name;
-  G.bossWarn=2.4; toast('الزعيم جاي!',1.8); Snd.warn(); return e;
+  G.bossWarn=2.4; toast('الزعيم جاي!',1.8,true); Snd.warn(); return e;
 }
 function bossFire(e,pattern){
-  const spd=58+G.lvl*5;
+  const spd=104+G.lvl*8;
   if(pattern===0){
     const v=aimAt(e.x-8,e.y+8,e.z,spd,.5);
     for(let i=-2;i<=2;i++) enemyBullet(e.x-8+i*2,e.y+8,e.z,v.x+i*4,v.y+rnd(-2,2),v.z,8,1.7);
@@ -1506,8 +1517,8 @@ function updateBoss(e,dt){
   e.phase=p<.3?2:(p<.65?1:0);
   const cx=Math.sin(e.t*.55)*30;
   e.x=lerp(e.x,cx,1-Math.pow(.06,dt));
-  e.y=16+Math.sin(e.t*.9)*1.6;
-  e.z=lerp(e.z,PL.z+165,1-Math.pow(.5,dt));
+  e.y=Math.sin(e.t*.9)*1.6;
+  e.z=lerp(e.z,PL.z+235,1-Math.pow(.5,dt));
   e.mesh.position.set(e.x,e.y,e.z);
   e.mesh.rotation.z=Math.sin(e.t*.8)*.03;
   const ud=e.mesh.userData;
@@ -1564,7 +1575,18 @@ function updateBullets(dt){
     for(let i=0;i<EN.length;i++){
       const e=EN[i]; if(e.dead)continue;
       const dz=Math.abs(e.z-b.z), dx=e.x-b.x, dy=e.y-b.y;
-      const rr=e.kind==='boss'?22:(e.r+1.5);
+      if(e.kind==='boss'){
+        /* البدن اللي شايفه هو البدن اللي بتضربه: صندوق على قد البارجة،
+           مش كورة صغيرة في نصها */
+        if(dz<17&&Math.abs(dx)<46&&dy>-8&&dy<30){
+          damageEnemy(e,b.dmg,true); G.stats.hits++;
+          emit(b.x,b.y,b.z,rnd(-8,8),rnd(-6,6),rnd(-10,4),.18,7,1,.8,.35,0,.9);
+          if(b.pierce>0){ b.pierce--; b.z+=1.5; } else hit=true;
+          break;
+        }
+        continue;
+      }
+      const rr=e.r+1.5;
       if(dz<rr+4&&dx*dx+dy*dy<rr*rr){
         damageEnemy(e,b.dmg,true); G.stats.hits++;
         emit(b.x,b.y,b.z,rnd(-8,8),rnd(-6,6),rnd(-10,4),.18,7,1,.8,.35,0,.9);
@@ -1746,8 +1768,9 @@ function updateHUD(force){
   if(force||hudCache.best!==bst){ $('best').textContent=bst.toLocaleString('en-US'); hudCache.best=bst; }
 }
 let toastT=0;
-function toast(txt,secs){
-  const el=$('toast'); el.textContent=txt; el.classList.add('on'); toastT=secs||1.4;
+function toast(txt,secs,top){
+  const el=$('toast'); el.innerHTML='<span></span>'; el.firstChild.textContent=txt;
+  el.classList.toggle('top',!!top); el.classList.add('on'); toastT=secs||1.4;
 }
 function resetRunStats(){ G.stats={shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0}; G.sumT=0; }
 function hideScreens(){ ['scrStart','scrIntro','scrPause','scrOver'].forEach(id=>$(id).classList.remove('on')); }
@@ -1957,7 +1980,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r50 · 08:13';
+const BUILD='r51 · 08:27';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

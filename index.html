@@ -772,6 +772,32 @@ function makeBridge(z){
   return g;
 }
 
+/* r124: دمج أجزاء المركب في ميش واحد — كل مركب كان ٦–٧ سحوبات، والانعكاس بيضاعفهم.
+   اللون بيتحوّل لسمة على الفيرتكس، فالشكل مايتغيّرش والعدد ينزل لسحب أو اتنين. */
+function mergeGroup(g){
+  const groups={};
+  g.children.forEach(o=>{ if(!o.isMesh)return;
+    const m=o.material; if(!m||m.map||!m.color||m.type!=='MeshLambertMaterial')return;
+    const em=m.emissive?m.emissive.getHexString():'0';
+    const k=[m.side,m.flatShading?1:0,em,+(m.emissiveIntensity||1).toFixed(2)].join('_');
+    (groups[k]=groups[k]||{m:m,list:[]}).list.push(o); });
+  Object.keys(groups).forEach(k=>{ const gr=groups[k]; if(gr.list.length<2)return;
+    const pos=[],nor=[],col=[];
+    gr.list.forEach(o=>{ o.updateMatrix(); const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry;
+      const pa=geo.attributes.position,na=geo.attributes.normal,v=new THREE.Vector3(),c=o.material.color;
+      for(let i=0;i<pa.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(o.matrix); pos.push(v.x,v.y,v.z);
+        if(na){ v.fromBufferAttribute(na,i).transformDirection(o.matrix); nor.push(v.x,v.y,v.z); }
+        col.push(c.r,c.g,c.b); } });
+    const bg=new THREE.BufferGeometry();
+    bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    if(nor.length===pos.length)bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); else bg.computeVertexNormals();
+    const src=gr.m, pm=new THREE.MeshLambertMaterial({vertexColors:true,side:src.side,flatShading:src.flatShading,
+      emissive:src.emissive?src.emissive.clone():new THREE.Color(0),emissiveIntensity:src.emissiveIntensity});
+    const mm=new THREE.Mesh(bg,pm); mm.castShadow=true; mm.receiveShadow=true;
+    g.add(mm); gr.list.forEach(o=>g.remove(o)); });
+  return g;
+}
 function makeFelucca(){
   const g=new THREE.Group();
   const wood=new THREE.MeshLambertMaterial({color:0x6b4a2a,emissive:0x2a1c10}), white=new THREE.MeshLambertMaterial({color:0xf3e6d0,side:THREE.DoubleSide,emissive:0x8a7d6a});
@@ -782,7 +808,7 @@ function makeFelucca(){
   const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([7.4,5.6,0, -2.6,11.0,0, -1.4,2.6,0]),3)); sg.computeVertexNormals();
   const sail=new THREE.Mesh(sg,white); g.add(sail);
   const deck=new THREE.Mesh(new THREE.BoxGeometry(3.2,.5,2.6),new THREE.MeshLambertMaterial({color:0xc9b48c})); deck.position.set(-2.6,1.9,0); g.add(deck);
-  return g;
+  return mergeGroup(g);
 }
 function makeMotorBoat(){
   const g=new THREE.Group();
@@ -791,7 +817,7 @@ function makeMotorBoat(){
   const win=new THREE.Mesh(new THREE.BoxGeometry(4.1,1,3.1),new THREE.MeshBasicMaterial({color:0x6fb8d8})); win.position.set(-1,2.9,0); g.add(win);
   const wake=new THREE.Mesh(new THREE.PlaneGeometry(16,5),new THREE.MeshBasicMaterial({map:TX.glow,color:0xffffff,transparent:true,opacity:.35,depthWrite:false}));
   wake.rotation.x=-Math.PI/2; wake.position.set(-10,.35,0); g.add(wake);
-  return g;
+  return mergeGroup(g);
 }
 function makeBarge(){
   const g=new THREE.Group();
@@ -803,7 +829,7 @@ function makeBarge(){
   const light=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),new THREE.MeshBasicMaterial({color:0xff6a4a})); light.position.set(-14,3,0); g.add(light);
   const wake=new THREE.Mesh(new THREE.PlaneGeometry(46,14),new THREE.MeshBasicMaterial({map:TX.glow,color:0xdff2ff,transparent:true,opacity:.30,depthWrite:false}));
   wake.rotation.x=-Math.PI/2; wake.position.set(-26,.35,0); g.add(wake);
-  return g;
+  return mergeGroup(g);
 }
 
 function buildLandmarks(L){
@@ -950,6 +976,46 @@ function buildWorld(L){
     worldRoot.add(rm); boatRefl.push(rm);
   }
   const land=buildLandmarks(L); worldRoot.add(land);
+  /* r124: السحوبات كانت ٤٠٨ — أغلبها ميشات صغيرة كل واحدة بخامة لوحدها.
+     بنلم كل الميشات اللي بتشترك في نفس (النوع + الإضاءة الداخلية + الشفافية) في ميش واحد،
+     واللون بيتحوّل لسمة على الفيرتكس فالشكل مايتغيّرش. الميشات اللي ليها texture بتفضل زي ما هي. */
+  function mergeStatic(root){
+    root.updateMatrixWorld(true);
+    const groups={};
+    root.traverse(o=>{
+      if(!o.isMesh||o.isInstancedMesh)return;
+      const m=o.material; if(!m||m.map||!m.color)return;
+      if(m.type!=='MeshBasicMaterial'&&m.type!=='MeshLambertMaterial')return;
+      if(m.emissiveMap||m.alphaMap)return;
+      const em=m.emissive?m.emissive.getHexString():'0';
+      const k=[m.type,m.side,m.flatShading?1:0,m.transparent?1:0,+(m.opacity||1).toFixed(2),
+               em,+(m.emissiveIntensity||1).toFixed(2),m.blending,m.depthWrite?1:0,m.vertexColors?1:0].join('_');
+      (groups[k]=groups[k]||{m:m,list:[]}).list.push(o);
+    });
+    let saved=0, made=0;
+    Object.keys(groups).forEach(k=>{ const g=groups[k]; if(g.list.length<2)return;
+      const pos=[],nor=[],col=[];
+      g.list.forEach(o=>{ const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry;
+        const pa=geo.attributes.position,na=geo.attributes.normal,v=new THREE.Vector3();
+        const c=o.material.color;
+        for(let i=0;i<pa.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld); pos.push(v.x,v.y,v.z);
+          if(na){ v.fromBufferAttribute(na,i).transformDirection(o.matrixWorld); nor.push(v.x,v.y,v.z); }
+          col.push(c.r,c.g,c.b); } });
+      const bg=new THREE.BufferGeometry();
+      bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+      if(nor.length===pos.length)bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); else bg.computeVertexNormals();
+      const src=g.m;
+      const pm=(src.type==='MeshBasicMaterial')
+        ? new THREE.MeshBasicMaterial({vertexColors:true,side:src.side,transparent:src.transparent,opacity:src.opacity,blending:src.blending,depthWrite:src.depthWrite,fog:src.fog})
+        : new THREE.MeshLambertMaterial({vertexColors:true,side:src.side,flatShading:src.flatShading,transparent:src.transparent,opacity:src.opacity,blending:src.blending,depthWrite:src.depthWrite,fog:src.fog,
+            emissive:src.emissive?src.emissive.clone():new THREE.Color(0),emissiveIntensity:src.emissiveIntensity});
+      const mm=new THREE.Mesh(bg,pm); mm.castShadow=true; mm.receiveShadow=true; mm.frustumCulled=false;
+      if(src.transparent) mm.renderOrder=src.renderOrder||0;
+      root.add(mm); g.list.forEach(o=>{ if(o.parent)o.parent.remove(o); }); saved+=g.list.length-1; made++; });
+    return saved+'/'+made;
+  }
+  window.__merged=[mergeStatic(banks),mergeStatic(land),mergeStatic(city)].join(' ');
   /* انعكاس الضفة والمباني في المية — نسخة مقلوبة تحت مستوى الماء، والمية شفافة شوية فبتشوفها */
   const refl=new THREE.Group(); refl.name='refl'; refl.scale.y=-1.0;
   const rcl=[];
@@ -2442,7 +2508,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r123 · 22:40';
+const BUILD='r124 · 22:55';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

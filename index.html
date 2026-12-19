@@ -487,24 +487,27 @@ function makeWater(){
         float d=length(cam-vW);
         float nearR=1.0-smoothstep(12.0,200.0,d);
         float fade=1.0-smoothstep(150.0,900.0,d);
+        /* r118: سعة التمويج بتقل مع البعد — النهر قريب من الطيارة فيه تمويج، وعند الأفق سطح مرآة.
+           الفيد واسع (٦٠→٤٢٠ متر) عشان مفيش خط انتقال، والغرض إن النمط الدوري ميتكررش عند زاوية حادة. */
+        float ampF=1.0-smoothstep(30.0,260.0,d);
         float hgt=n1.r*0.5+n2.r*0.3+n3.r*0.2;
-        vec3 N=normalize(vec3(n1.x*0.13+n2.x*0.11+n3.x*0.08,1.0,n1.y*0.13+n2.y*0.11+n3.y*0.08+(hgt-0.5)*0.06));
+        vec3 N=normalize(vec3((n1.x*0.13+n2.x*0.11+n3.x*0.08)*ampF,1.0,(n1.y*0.13+n2.y*0.11+n3.y*0.08+(hgt-0.5)*0.06)*ampF));
         N+=vec3(n4.x*0.16,0.0,n4.y*0.16)*nearR;
         vec2 sunAz=normalize(vec2(sun.x,sun.z)+vec2(0.0008,0.0008));
         vec2 perp=vec2(-sunAz.y,sunAz.x);
-        vec2 d1=mix(vec2(0.86,0.51),perp,0.78), d2=mix(vec2(-0.42,0.91),perp,0.66);
-        vec2 d3=mix(vec2(0.97,-0.24),perp,0.84), d4=mix(vec2(0.15,-0.99),perp,0.58);
+        vec2 d1=mix(vec2(0.86,0.51),perp,0.52), d2=mix(vec2(-0.42,0.91),perp,0.34);
+        vec2 d3=mix(vec2(0.97,-0.24),perp,0.60), d4=mix(vec2(0.15,-0.99),perp,0.30);
         vec2 d5=mix(vec2(-0.78,-0.62),perp,0.40);
         vec2 pg=p*mix(1.0,0.30,nearR);
         vec2 g=vec2(0.0); float ph;
-        ph=dot(pg,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.62*aaF(ph);
-        ph=dot(pg,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.50*aaF(ph);
-        ph=dot(pg,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.15*aaF(ph);
-        ph=dot(pg,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.06*aaF(ph);
-        ph=dot(pg,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.03*aaF(ph);
+        ph=dot(pg,d1)*0.31+t*0.92; g+=d1*0.31*cos(ph)*0.40*aaF(ph);
+        ph=dot(pg,d2)*0.47+t*1.28; g+=d2*0.47*cos(ph)*0.32*aaF(ph);
+        ph=dot(pg,d3)*0.72+t*1.70; g+=d3*0.72*cos(ph)*0.14*aaF(ph);
+        ph=dot(pg,d4)*1.12+t*2.20; g+=d4*1.12*cos(ph)*0.07*aaF(ph);
+        ph=dot(pg,d5)*1.75+t*2.80; g+=d5*1.75*cos(ph)*0.04*aaF(ph);
         vec2 d6=normalize(vec2(0.34,0.94));
         ph=dot(p,d6)*5.8+t*4.2; g+=d6*5.8*cos(ph)*0.11*nearR*aaF(ph);
-        N+=vec3(g.x,0.0,g.y)*nearR*0.34*(0.55+0.90*n2.r);
+        N+=vec3(g.x,0.0,g.y)*nearR*0.34*(0.55+0.90*n2.r)*ampF;
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
@@ -519,8 +522,8 @@ function makeWater(){
         vec3 deepW=skyc*0.09+vec3(0.010,0.016,0.028);
         vec3 col=mix(deepW,skyRefl,fres);
         float ripL=g.x*0.80+g.y*0.80+(n4.r-0.5)*0.26+(n3.g-0.5)*0.14;
-        ripL*=mix(0.22,1.0,fade);
-        col*=1.0+ripL*0.38;
+        ripL*=mix(0.22,1.0,fade)*ampF;
+        col*=1.0+ripL*0.22;
         col+=skyc*max(0.0,ripL)*0.32*fres;
         vec2 sd=normalize(vec2(sun.x,sun.z)+vec2(0.0008,0.0008));
         vec2 dl=vec2(vW.x-cam.x,vW.z-cam.z);
@@ -538,7 +541,7 @@ function makeWater(){
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
         col+=vec3(1.0,0.96,0.88)*sunCol*1.25;
-        float alpha=clamp(mix(0.90,0.52,fres)+ripL*0.20,0.34,0.96);
+        float alpha=clamp(mix(0.90,0.52,fres)+ripL*0.11,0.34,0.96);
         gl_FragColor=vec4(col,alpha);
       }
 `,fog:false,transparent:true});
@@ -2406,7 +2409,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r117 · 21:20';
+const BUILD='r118 · 21:56';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

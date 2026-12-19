@@ -164,7 +164,12 @@ const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v), lerp=(a,b,t)=>a+(b-a)*t;
 const LAMPW=[];   /* مواقع الكشافات — للفحص المرئي */
 const LAMPREG=/[?&]lampreg=1/.test(location.search);  /* ذراع التحكم للفحص: الإيقاع القديم المتساوي */
-const rnd=(a,b)=>a+Math.random()*(b-a), rndi=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+/* r111: عشوائية مفصولة — تيار للديكور وتيار للعب. تغيير الواجهات ميقدرش يحرك مركب. */
+const mkRng=(sd)=>{ let x=(sd>>>0)||1; return ()=>{ x=(Math.imul(x,1664525)+1013904223)>>>0; return x/4294967296; }; };
+const DECO_RNG=mkRng(0x5EED1234);
+let DECO_STREAM=false;
+const r01=()=>DECO_STREAM?DECO_RNG():Math.random();
+const rnd=(a,b)=>a+r01()*(b-a), rndi=(a,b)=>Math.floor(a+r01()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)], TAU=Math.PI*2, DEG=Math.PI/180;
 const P=new URLSearchParams(location.search);
 const SIM=P.has('sim');
@@ -403,7 +408,7 @@ function initGL(){
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=(new URLSearchParams(location.search).get('sh')!=='0'); renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),170,980);
+  scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),190,1240);
   scene.add(worldRoot);
   camera=new THREE.PerspectiveCamera(70,GL.w/GL.h,1,1600);
   camera.position.set(0,30,-12);
@@ -560,7 +565,7 @@ function buildCity(L){
   /* r110: أربع واجهات مختلفة النسيج والإيقاع، موزّعة بحيث مفيش برجين متجاورين متطابقين */
   const VSPEC=[{k:'f0',rx:1,ry:3},{k:'f1',rx:2,ry:4},{k:'f2',rx:1,ry:5},{k:'f3',rx:2,ry:6}];
   const vM=[], vI=[], vCount=[0,0,0,0];
-  VSPEC.forEach(v=>{ const m=new THREE.MeshLambertMaterial({map:photoTex(v.k,v.rx,v.ry),color:0xffffff});
+  VSPEC.forEach(v=>{ const m=new THREE.MeshLambertMaterial({map:photoTex(v.k,v.rx,v.ry),color:0xffffff,emissive:0x2a1d14,emissiveIntensity:0.55});
     vM.push(m); vI.push(new THREE.InstancedMesh(box,m,n+2)); });
   let lastV=-1; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[], sills=[];
   /* عشوائية محلية للواجهات: البناء ميستهلكش من تيار العشوائية العام، فبصمة المحاكاة تفضل زي ما هي */
@@ -569,16 +574,16 @@ function buildCity(L){
     const s=i%2?1:-1, near=i%3===0, w=rnd(12,26), dep=rnd(12,26);
     /* r92: ارتفاعات متفاوتة — خط السما مش خط واحد. الـmultiplier بصري بس، مفيش أثر على السيم */
     let h=near?rnd(40,110)*(L.tall?1.3:1):rnd(14,64)*(L.tall?1.4:1);
-    h*=rnd(.5,1.95)*(Math.random()<.13?rnd(1.5,2.3):1);
+    h*=rnd(.5,1.95)*(r01()<.13?rnd(1.5,2.3):1);
     d.position.set(s*(near?rnd(L.bankX||80,(L.bankX||80)+40):rnd((L.bankX||80)+40,300)), h/2+2, rnd(-260,L.len+520));
     d.rotation.set(0,rnd(-.25,.25),0); d.scale.set(w,h,dep); d.updateMatrix();
-    if(i>0 && Math.random()<0.55) roofs.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
+    if(i>0 && r01()<0.55) roofs.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
     /* r94: نتوءات هندسية — بلاطات بلكون ٢٦سم على الوش القريب كل دورين */
     if(near){ const fl=Math.floor(h/9); for(let f=2;f<fl;f+=2) bals.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); for(let f=3;f<fl;f+=2) sills.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,y:2+f*9,s:s}); }
     let v=i%4; if(v===lastV) v=(v+1+(cr()<.5?1:0))%4; lastV=v;
     const IM=vI[v], k=vCount[v];
     if(IM&&k<IM.count){ IM.setMatrixAt(k,d.matrix);
-      col.setHSL(rnd(.02,.12),rnd(.04,.26),rnd(.42,.78)); IM.setColorAt(k,col); vCount[v]=k+1; }
+      col.setHSL(rnd(.02,.12),rnd(.04,.26),rnd(.55,.92)); IM.setColorAt(k,col); vCount[v]=k+1; }
   }
   for(let k=0;k<4;k++){ vI[k].count=vCount[k]; vI[k].instanceMatrix.needsUpdate=true; if(vI[k].instanceColor)vI[k].instanceColor.needsUpdate=true; g.add(vI[k]); }
   /* أسطح: كاب غامق على كل مبنى + دواير مية/هوائيات — السطح الفاضي هو اللي بيخلي المباني «بلوكات» */
@@ -635,7 +640,14 @@ function buildCity(L){
   { let ls=987654321; const lr=()=>{ ls=(Math.imul(ls,1664525)+1013904223)>>>0; return ls/4294967296; };
     const plan=[]; let zz=-200;
     if(LAMPREG){ while(zz<L.len+500){ zz+=46; plan.push(zz); } }
-    else { while(zz<L.len+500){ zz+=24+lr()*30; if(lr()<0.18) zz+=40+lr()*80; plan.push(zz); } }
+    else {
+      /* r111: مجموعات ٣–٦ كشافات بمسافة قصيرة، وبينها فواصل طويلة — مش صف واحد متصل */
+      while(zz<L.len+500){
+        const grp=3+Math.floor(lr()*4);
+        for(let g=0;g<grp && zz<L.len+500;g++){ zz+=17+lr()*9; plan.push(zz); }
+        zz+=55+lr()*95;
+      }
+    }
     const col=new THREE.Color();
     const lamps=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,6,5),new THREE.MeshBasicMaterial({color:0xffffff}),plan.length*2);
     let li=0;
@@ -810,13 +822,13 @@ function buildWorld(L){
      فالشكل يُقرأ من الكاميرا اللي وراك. والباقي ماشي مع النهر: صغير وبطيء وقليل،
      وطبيعي إنه يبان رفيع لأنه بعيد. */
   for(let i=0;i<nBoat;i++){
-    const mi=Math.floor(Math.random()*makers.length), o=makers[mi](), s=Math.random()<.5?-1:1;
+    const mi=Math.floor(r01()*makers.length), o=makers[mi](), s=r01()<.5?-1:1;
     const cross=i<nCross;
     if(cross){
-      const dirx=Math.random()<.5?1:-1;
+      const dirx=r01()<.5?1:-1;
       o.position.set(rnd(-bank*0.92,bank*0.92),0,rnd(-120,L.len+300));
       o.userData={ph:rnd(0,TAU),base:o.position.y,spd:rnd(2.0,4.2),dir:dirx,axis:'x',dirx:dirx,kind:mi};
-      o.rotation.y=(dirx>0?0:Math.PI)+(mi===0?(Math.random()<.5?1:-1)*rnd(0.30,0.55):rnd(-0.10,0.10));
+      o.rotation.y=(dirx>0?0:Math.PI)+(mi===0?(r01()<.5?1:-1)*rnd(0.30,0.55):rnd(-0.10,0.10));
     } else {
       o.position.set(s*rnd(18,52),0,rnd(-120,L.len+300));
       o.scale.setScalar(.72);
@@ -1891,7 +1903,7 @@ function startLevel(i){
     if(wp.tint!==undefined) waterMat.uniforms.tint.value.setHex(wp.tint);
     if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
-  buildWorld(L);
+  DECO_STREAM=true; try{ buildWorld(L); } finally { DECO_STREAM=false; }
   G.beat22=false; G.beat35=false; G.lvlSnap={score:G.score,wpn:G.wpn,bombs:G.bombs};
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
@@ -2301,7 +2313,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r110 · 20:22';
+const BUILD='r111 · 20:30';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const mt=document.createElement('meta'); mt.name='build'; mt.content=BUILD; document.head.appendChild(mt); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -927,9 +927,10 @@ function updatePlayer(dt){
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
   if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ const hh=Math.max(0,Math.min(1,(PL.y-9)/53));
-    PLANE.shadow.position.set(PL.x*.45,1.35,PL.z+(PL.y-1.35)*0.50);
-    const sc=0.90+hh*1.30; PLANE.shadow.scale.set(sc,sc,1);
-    PLANE.shadow.material.opacity=.70-hh*.10; }
+    const zoff=Math.min(10,(PL.y-1.35)*0.16);
+    PLANE.shadow.position.set(PL.x*.45,1.35,PL.z+zoff);
+    const sc=0.62+hh*1.15; PLANE.shadow.scale.set(sc,sc,1);
+    PLANE.shadow.material.opacity=.80-hh*.26; }
 }
 function aimTarget(){
   let best=null,bd=1e9;
@@ -1261,7 +1262,7 @@ function updatePickups(dt){
   }
 }
 function collect(type){
-  if(type==='star'){ if(G.wpn<4){G.wpn++; toast('سلاح أقوى!',1.1);} else {G.score+=350; toast('+350',1);} }
+  if(type==='star'){ if(window.__wpnPin){G.score+=350; toast('+350',1);} else if(G.wpn<4){G.wpn++; toast('سلاح أقوى!',1.1);} else {G.score+=350; toast('+350',1);} }
   else if(type==='hp'){ G.hp=Math.min(G.maxHp,G.hp+26); toast('إصلاح +26',1.1); if(G.hp>30)$('lowFx').style.opacity=0; }
   else if(type==='shield'){ G.shield=Math.min(60,G.shield+28); toast('درع +28',1.1); }
   else if(type==='bomb'){ G.bombs=Math.min(4,G.bombs+1); toast('قنبلة +1',1.1); }
@@ -1586,17 +1587,22 @@ function botThink(){
 }
 function runSim(){
   const out={levels:[],ok:true,total:0};
+  const PIN=+(new URLSearchParams(location.search).get('wpn')||0);
+  const ONLY=+(new URLSearchParams(location.search).get('lvl')||0);
+  window.__wpnPin=PIN; out.wpnPin=PIN||'carry'; out.only=ONLY||'all';
   G.bot=true;
   const S0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg};
-  for(let i=0;i<LEVELS.length;i++){
+  for(let i=(ONLY?ONLY-1:0);i<(ONLY?ONLY:LEVELS.length);i++){
+    G.hp=G.maxHp; G.wpn=PIN||1; G.stats.dmg=0; G.stats.bombs=G.stats.bombs;
     startLevel(i);
-    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs};
+    G.hp=G.maxHp; G.wpn=PIN||1;
+    const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn};
     let steps=0,bT=0; const max=60*420;
     while((G.phase==='play'||G.phase==='dying')&&steps<max){ if(G.boss&&!bT)bT=steps/60; botThink(); step(1/60); steps++; }
     const shots=G.stats.shots-s0.shots, hits=G.stats.hits-s0.hits;
     const L={lvl:i+1,name:LEVELS[i].name,timeSec:+(steps/60).toFixed(1),
       shots:shots,hits:hits,acc:shots?Math.round(hits/shots*100):0,
-      dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),bombs:G.stats.bombs-s0.bombs,bossAt:+bT.toFixed(1),
+      dmgTaken:Math.round(G.stats.dmg-s0.dmg),hpLeft:Math.round(G.hp),hp0:Math.round(s0.hp),wpn0:s0.wpn,bombs:G.stats.bombs-s0.bombs,bossAt:+bT.toFixed(1),
       won:(G.phase==='clear'||G.phase==='win'||G.phase==='dying'),bossHP:0};
     out.levels.push(L); out.total+=L.timeSec;
     if(!L.won){ out.ok=false; out.failAt=i+1; break; }
@@ -1613,9 +1619,9 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r22 · 04:44';
+const BUILD='r23 · 04:56';
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
-window.__api={G,PL,EN,BUL,FX,LEVELS,get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
+window.__api={G,PL,EN,BUL,FX,LEVELS,get boats(){return boats;},get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },
   free(){ G.bot=false; }};
 if(SIM){ try{ runSim(); }catch(e){ window.__sim={ok:false,error:String(e&&e.stack||e)}; } }

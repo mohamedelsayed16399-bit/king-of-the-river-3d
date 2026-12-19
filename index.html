@@ -821,7 +821,7 @@ function updatePlayer(dt){
   PL.x=clamp(PL.x+PL.vx*dt,-56,56);
   PL.y=clamp(PL.y+PL.vy*dt,9,62);
   if(PL.x>=56||PL.x<=-56)PL.vx*=.2;
-  PL.roll=lerp(PL.roll,-PL.vx/maxVx*0.75,1-Math.pow(.0008,dt));
+  PL.roll=lerp(PL.roll,-Math.max(-1,Math.min(1,PL.vx/maxVx))*0.52,1-Math.pow(.0008,dt));
   PL.pitch=lerp(PL.pitch,PL.vy/maxVy*0.28,1-Math.pow(.002,dt));
   const targetSpeed=G.hover?0:56+G.lvl*4;
   PL.speed=lerp(PL.speed,targetSpeed,1-Math.pow(.2,dt));

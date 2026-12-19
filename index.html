@@ -1599,7 +1599,7 @@ function updateBoss(e,dt){
   else if(e.fireT<=0){ e.fireT=e.phase===2?1.0:1.5; startTel(e, e.phase===0?(Math.random()<.5?0:1):(Math.random()<.4?3:(Math.random()<.5?0:1))); }
   if(e.spawnT<=0&&e.phase>=1){ e.spawnT=7.5; spawnEnemy('balloon',{dz:0}); }
   const dx=e.x-PL.x, dy=e.y-PL.y, dz=e.z-PL.z;
-  if(dx*dx+dy*dy+dz*dz<(e.r+5)*(e.r+5)) hurtPlayer(20,e.x,e.z);
+  if(dx*dx+dy*dy+dz*dz<(e.r+5)*(e.r+5)) hurtPlayer(14,e.x,e.z);
 }
 function bossDeath(e){
   G.boss=null; G.hover=false; e.gone=true; hideTel(e);
@@ -1758,7 +1758,7 @@ function startLevel(i){
   spawnEnemy('boat',{dz:168,x:30});
   spawnEnemy('plane',{dz:215});
   /* مكافأة مضمونة في أول ١٠ ثواني: أول نجمة كانت بتوصل بعد ٤٦ ثانية، فاللاعب بيلعب دقيقة قبل ما ياخد أي حاجة */
-  if(G.lvl===0){ makePickup('star',-6,26,PL.z+150); }
+  if(G.lvl===0){ makePickup('star',-6,26,PL.z+205); }
   G.phase='play'; G.runT=0;
   if(!SIM&&G.lvl===0) showHint('اسحب بإصبعك للتحكم<br>النار بتضرب لوحدها',3.0);
   updateHUD(true);
@@ -2126,7 +2126,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r85 · 16:15';
+const BUILD='r86 · 16:24';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

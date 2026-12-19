@@ -603,7 +603,7 @@ function buildCity(L){
       d.position.set(d.position.x+(cr()*0.3-0.15)*w, h+h2/2+2, d.position.z+(cr()*0.3-0.15)*dep);
       d.scale.set(w2,h2,d2); d.updateMatrix();
       const IM2=vI[(v+2)%4], k2=vCount[(v+2)%4];
-      if(k2<IM2.count){ IM2.setMatrixAt(k2,d.matrix); col.setHSL(rnd(.02,.12),rnd(.03,.20),rnd(.50,.86)-farB*0.30); IM2.setColorAt(k2,col); vCount[(v+2)%4]=k2+1; }
+      if(k2<IM2.count){ IM2.setMatrixAt(k2,d.matrix); col.setHSL(0.02+cr()*0.10,0.03+cr()*0.17,0.50+cr()*0.36-farB*0.30); IM2.setColorAt(k2,col); vCount[(v+2)%4]=k2+1; }
       if(cr()<0.7) roofs.push({x:d.position.x,z:d.position.z,h:h+h2,w:w2,dep:d2,rot:d.rotation.y});
       else roofs.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
     }
@@ -2388,7 +2388,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r116 · 20:55';
+const BUILD='r116 · 20:58';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

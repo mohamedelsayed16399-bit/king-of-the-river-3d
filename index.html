@@ -1218,7 +1218,7 @@ function makeBossModel(kind){
 function makeBossCues(){
   const glow=new THREE.Mesh(new THREE.SphereGeometry(4.4,14,12),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:0,depthWrite:false}));
   const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.26,48),new THREE.MeshBasicMaterial({color:0xff1a08,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
-  const line=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xff2a18,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+  const line=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,6),new THREE.MeshBasicMaterial({color:0xff2a18,transparent:true,opacity:0,depthWrite:false}));
   glow.visible=ring.visible=line.visible=false;
   scene.add(glow); scene.add(ring); scene.add(line);
   return {glow,ring,line};
@@ -1227,18 +1227,26 @@ function startTel(e,pattern){
   e.tel={p:pattern,t:0,dur:pattern===3?0.85:(e.phase===2?0.6:0.7)};
   Snd.charge();
 }
+const UPV=new THREE.Vector3(0,1,0), DIRV=new THREE.Vector3();
+/* شعاع أسطواني: بيتقرأ من أي زاوية، مش شريط بيتختفي لما يبقى جانبه للسواق */
+function beamTo(m,ax,ay,az,bx,by,bz,len){
+  DIRV.set(bx-ax,by-ay,bz-az); const d=DIRV.length()||1; DIRV.multiplyScalar(1/d);
+  const L=len||d;
+  m.position.set(ax+DIRV.x*L/2,ay+DIRV.y*L/2,az+DIRV.z*L/2);
+  m.quaternion.setFromUnitVectors(UPV,DIRV);
+  m.scale.set(1,L,1);
+}
 function hideTel(e){ if(!e.cue)return; e.cue.glow.visible=false; e.cue.ring.visible=false; e.cue.line.visible=false; }
 function drawTel(e,k){
   const c=e.cue, t=e.tel.p, puls=0.45+0.55*Math.abs(Math.sin(k*Math.PI*2.5));
   if(t===0||t===1){
-    c.ring.visible=false;
+    c.line.visible=false;
     const gx=e.x+(t===0?-26:26), gy=e.y+12, gz=e.z-17;
     c.glow.visible=true; c.glow.position.set(gx,gy,gz);
     c.glow.scale.setScalar(0.8+k*1.3); c.glow.material.opacity=0.30+0.68*puls;
-    /* شعاع قصير من المدفع ناحية الطيارة: بيقول من فين وعلفين الضرب جاي */
-    const dx2=PL.x-gx, dy2=PL.y-gy, dz2=PL.z-gz, d2=Math.hypot(dx2,dy2,dz2)||1, L2=18+k*46;
-    c.line.visible=true; c.line.position.set(gx+dx2/d2*L2/2,gy+dy2/d2*L2/2,gz+dz2/d2*L2/2);
-    c.line.lookAt(PL.x,PL.y,PL.z); c.line.scale.set(1.0,L2,1); c.line.material.opacity=0.25+0.45*puls;
+    /* كوّس بيقفل على الطيارة: المدفع بيرشّق عليك انت، فاتحرك */
+    c.ring.visible=true; c.ring.position.set(gx,gy,gz); c.ring.lookAt(camera.position);
+    c.ring.scale.setScalar(3.4+k*3.2); c.ring.material.opacity=0.8*(0.5+0.5*puls);
   } else if(t===2){
     c.glow.visible=false; c.line.visible=false;
     c.ring.visible=true; c.ring.position.set(e.x,e.y+14,e.z-20); c.ring.lookAt(PL.x,PL.y,PL.z);
@@ -1246,9 +1254,8 @@ function drawTel(e,k){
   } else {
     c.ring.visible=false;
     const ax=e.x, ay=e.y+12, az=e.z-18, bx=PL.x, by=PL.y, bz=PL.z;
-    const d=Math.hypot(bx-ax,by-ay,bz-az)||1;
-    c.line.visible=true; c.line.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2); c.line.lookAt(bx,by,bz);
-    c.line.scale.set(1.1,d,1); c.line.material.opacity=0.3+0.5*puls;
+    c.line.visible=true; beamTo(c.line,ax,ay,az,bx,by,bz);
+    c.line.material.opacity=0.3+0.5*puls;
     c.glow.visible=true; c.glow.position.set(ax,ay,az); c.glow.scale.setScalar(1.6); c.glow.material.opacity=0.35+0.55*puls;
   }
 }
@@ -1706,7 +1713,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r30 · 05:30';
+const BUILD='r32 · 05:33';
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },

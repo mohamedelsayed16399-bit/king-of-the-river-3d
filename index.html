@@ -1803,7 +1803,8 @@ function initInput(){
   const move=e=>{
     if(!INPUT.active||G.phase!=='play')return;
     const r=R();
-    INPUT.steer.x=clamp((e.clientX-INPUT.sx)/r,-1,1);
+    /* الكاميرا بتبص على +z، فمحور x في العالم بيظهر على الشاشة معكوس: سحب لليمين لازم يبقى x سالب */
+    INPUT.steer.x=clamp(-(e.clientX-INPUT.sx)/r,-1,1);
     INPUT.steer.y=clamp(-(e.clientY-INPUT.sy)/r,-1,1);
   };
   const up=()=>{ INPUT.active=false; INPUT.steer.x=0; INPUT.steer.y=0; };
@@ -1847,7 +1848,7 @@ function initInput(){
 function keySteer(){
   const k=INPUT.keys, s=INPUT.steer;
   let x=0,y=0;
-  if(k['arrowleft']||k['a'])x-=1; if(k['arrowright']||k['d'])x+=1;
+  if(k['arrowleft']||k['a'])x+=1; if(k['arrowright']||k['d'])x-=1;
   if(k['arrowup']||k['w'])y+=1; if(k['arrowdown']||k['s'])y-=1;
   if(x||y){ s.x=lerp(s.x,x,.25); s.y=lerp(s.y,y,.25); }
 }
@@ -2127,7 +2128,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r87 · 16:29';
+const BUILD='r88 · 16:45';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -29,7 +29,8 @@ canvas{display:block;width:100%;height:100%}
 #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#31d17f,#9be15d);transition:width .18s linear}
 #hpFill.warn{background:linear-gradient(90deg,#ff9f43,#ffd479)}
 #hpFill.crit{background:linear-gradient(90deg,#ff4d4d,#ff8a5c)}
-#hpTxt{position:absolute;top:78px;right:148px;font-size:10px;opacity:.75}
+#hpTxt{position:absolute;top:78px;right:150px;font-size:10px;opacity:.9;color:#cfe6ff;text-shadow:0 1px 3px #000}
+#wpnLbl{position:absolute;top:94px;right:52px;font-size:9px;color:#cfe6ff;opacity:.9;text-shadow:0 1px 3px #000}
 #wpn{position:absolute;top:94px;right:10px;display:flex;gap:3px;flex-direction:row-reverse}
 .pip{width:9px;height:5px;border-radius:2px;background:rgba(255,255,255,.16)}
 .pip.on{background:#7fe1ff;box-shadow:0 0 6px #38b6ff}
@@ -80,6 +81,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
     </div>
     <div id="hpOuter"><div id="hpFill"></div></div>
     <div id="hpTxt">100%</div>
+    <div id="wpnLbl">سلاح</div>
     <div id="wpn"></div>
     <div id="bossWrap"><div id="bossName">—</div><div id="bossOuter"><div id="bossFill"></div></div></div>
     <div class="btns" id="bombBtn"><div class="n" id="bombN">2</div><div>قنبلة</div></div>
@@ -349,10 +351,10 @@ function makeWater(){
   const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
     uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x155a75)},
-      shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},fogc:{value:FOG},nrm:{value:TX.waterN}},
+      shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},midc:{value:new THREE.Color(0xb8607a)},fogc:{value:FOG},nrm:{value:TX.waterN}},
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`
-      uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,fogc; uniform sampler2D nrm; varying vec3 vW;
+      uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,midc,fogc; uniform sampler2D nrm; varying vec3 vW;
       mat2 rot2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
       void main(){
         vec2 p=vW.xz;
@@ -377,23 +379,25 @@ function makeWater(){
         vec3 col=mix(deep,shal,clamp(0.55+0.35*(hgt-0.5),0.0,1.0));
         vec3 R=reflect(-V,N);
         float elev=clamp(R.y,0.0,1.0);
-        vec3 skyRefl=mix(skyc,topc,pow(elev,0.55));
-        col=mix(col,skyRefl*1.02,0.10+fres*0.50);
+        vec3 skyRefl=mix(skyc,midc,smoothstep(0.02,0.36,elev));
+        skyRefl=mix(skyRefl,topc,smoothstep(0.30,0.95,elev));
+        col=mix(col,skyRefl,0.20+fres*0.46);
         float bankRefl=smoothstep(26.0,56.0,abs(vW.x))*(0.55+0.45*n2.r);
         col=mix(col,vec3(0.14,0.13,0.15),bankRefl*0.55*(1.0-smoothstep(180.0,650.0,d)));
         vec3 L=normalize(sun);
         float sp=max(dot(R,L),0.0);
-        float glitter=pow(sp,180.0)*(0.35+0.90*n3.r);
-        float sheen=pow(sp,9.0)*0.14;
-        col+=vec3(1.0,0.94,0.84)*glitter*2.6+vec3(1.0,0.80,0.60)*sheen;
-        float streak=exp(-abs(vW.x-cam.x)*0.045)*smoothstep(8.0,420.0,d);
-        streak*=smoothstep(0.42,0.72,n3.b*0.5+0.5);
-        col+=vec3(1.0,0.70,0.40)*streak*0.55;
-        float ripple=smoothstep(0.55,0.95,n4.r)*nearR;
+        float glitter=pow(sp,120.0)*(0.30+0.95*n3.r)+pow(sp,420.0)*1.8;
+        float sheen=pow(sp,7.0)*0.20;
+        col+=vec3(1.0,0.94,0.84)*glitter*2.2+vec3(1.0,0.82,0.62)*sheen;
+        float streak=exp(-abs(vW.x-cam.x)*0.035)*smoothstep(6.0,520.0,d);
+        streak*=smoothstep(0.34,0.70,n3.b*0.5+0.5)*(0.55+0.45*n4.r);
+        col+=vec3(1.0,0.74,0.44)*streak*0.85;
+        float ripple=smoothstep(0.50,0.95,n4.r)*nearR;
         float chop=(n4.r-0.5)*0.9+(n3.g-0.5)*0.4;
-        col*=1.0+chop*nearR*0.5;
-        col+=vec3(0.60,0.78,0.90)*max(0.0,chop)*nearR*0.30;
-        col+=vec3(0.85,0.93,1.0)*ripple*0.26;
+        col*=1.0+chop*nearR*0.75;
+        col+=vec3(0.62,0.80,0.92)*max(0.0,chop)*nearR*0.45;
+        col+=vec3(0.88,0.95,1.0)*ripple*0.34;
+        col-=vec3(0.06,0.05,0.08)*smoothstep(0.5,0.0,n4.r)*nearR;
         float crest=smoothstep(0.80,1.0,n3.g*0.5+0.5)*(0.35+0.65*fade);
         col+=vec3(0.92,0.96,1.0)*crest*0.10;
         col=mix(col,deep*1.10,smoothstep(170.0,20.0,d)*0.06);
@@ -490,8 +494,11 @@ function makeFelucca(){
   const wood=new THREE.MeshLambertMaterial({color:0x6b4a2a}), white=new THREE.MeshLambertMaterial({color:0xf3e6d0,side:THREE.DoubleSide});
   const hull=new THREE.Mesh(new THREE.BoxGeometry(9,2.2,3.4),wood); hull.position.y=.6; g.add(hull);
   const bow=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,4),wood); bow.rotation.z=-Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(6,.7,0); g.add(bow);
-  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,13,5),wood); mast.position.set(1,7,0); g.add(mast);
-  const sail=new THREE.Mesh(new THREE.PlaneGeometry(11,9),white); sail.position.set(1.5,8.5,0); sail.rotation.y=Math.PI/2; sail.rotation.z=-.16; g.add(sail);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,13,6),wood); mast.position.set(-.6,7,0); g.add(mast);
+  const yard=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,11.6,6),wood); yard.position.set(2.4,8.3,0); yard.rotation.z=2.64; g.add(yard);
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([7.4,5.6,0, -2.6,11.0,0, -1.4,2.6,0]),3)); sg.computeVertexNormals();
+  const sail=new THREE.Mesh(sg,white); g.add(sail);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(3.2,.5,2.6),new THREE.MeshLambertMaterial({color:0xc9b48c})); deck.position.set(-2.6,1.9,0); g.add(deck);
   return g;
 }
 function makeMotorBoat(){
@@ -577,31 +584,31 @@ function buildWorld(L){
 const PLANE={};
 function buildPlane(){
   const g=new THREE.Group();
-  const skin=new THREE.MeshLambertMaterial({color:0x9db2c6});
-  const skin2=new THREE.MeshLambertMaterial({color:0x7c8fa4});
+  const skin=new THREE.MeshLambertMaterial({color:0xc2d3e6,emissive:0x16222e});
+  const skin2=new THREE.MeshLambertMaterial({color:0x54687e,emissive:0x0c1218});
   const dark=new THREE.MeshLambertMaterial({color:0x2a3644});
   const gold=new THREE.MeshLambertMaterial({color:0xe0aa4a,emissive:0x2a1a02});
-  const glass=new THREE.MeshLambertMaterial({color:0x1b4a66,transparent:true,opacity:.9});
+  const glass=new THREE.MeshPhongMaterial({color:0x16394f,shininess:90,specular:0x9fd8ff,transparent:true,opacity:.95});
   // بدن بمقدمة مدببة
-  const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.0,8.4,14),skin); fus.rotation.x=Math.PI/2; g.add(fus);
-  const belly=new THREE.Mesh(new THREE.CylinderGeometry(1.16,.5,3.2,14),skin2); belly.rotation.x=Math.PI/2; belly.position.z=-5.6; g.add(belly);
+  const fus=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.15,8.8,16),skin); fus.rotation.x=Math.PI/2; g.add(fus);
+  const spine=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,7.0),skin2); spine.position.set(0,1.02,-.2); g.add(spine);
+  const belly=new THREE.Mesh(new THREE.CylinderGeometry(1.18,.62,3.2,14),skin); belly.rotation.x=Math.PI/2; belly.position.z=-5.6; g.add(belly);
   const cowl=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.15,1.8,14),skin2); cowl.rotation.x=Math.PI/2; cowl.position.z=4.6; g.add(cowl);
-  const spin=new THREE.Mesh(new THREE.ConeGeometry(.62,1.5,12),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.1; g.add(spin);
-  // مروحة دوّارة
-  const prop=new THREE.Mesh(new THREE.CircleGeometry(2.3,20),new THREE.MeshBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide}));
-  prop.position.z=5.6; g.add(prop); PLANE.prop=prop;
-  const propG=new THREE.Group(); propG.position.z=5.55; g.add(propG); PLANE.propG=propG;
-  for(let i=0;i<3;i++){ const bl=new THREE.Mesh(new THREE.BoxGeometry(.26,5.6,.12),dark); bl.rotation.z=i*Math.PI/3; propG.add(bl); }
+  const spin=new THREE.Mesh(new THREE.ConeGeometry(.60,1.7,14),gold); spin.rotation.x=-Math.PI/2; spin.position.z=6.3; g.add(spin);
+  // قرص مروحة شفاف بدل ريش سودا (الريش كانت بتتقري حطام)
+  const prop=new THREE.Mesh(new THREE.CircleGeometry(1.70,24),new THREE.MeshBasicMaterial({color:0xe8f2ff,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide}));
+  prop.position.z=5.9; g.add(prop); PLANE.prop=prop;
+  const propG=new THREE.Group(); propG.position.z=5.9; g.add(propG); PLANE.propG=propG;
   // كابينة زجاج
   const can=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10,0,TAU,0,Math.PI/2),glass);
-  can.position.set(0,.95,2.2); can.scale.set(.9,1.05,2.0); g.add(can);
+  can.position.set(0,1.12,1.7); can.scale.set(.88,.82,1.55); g.add(can);
   const frame=new THREE.Mesh(new THREE.TorusGeometry(1.02,.09,5,12,Math.PI),dark); frame.position.set(0,.95,2.2); frame.rotation.y=Math.PI/2; g.add(frame);
   // أجنحة بسماكة وطرف مرفوع
   [-1,1].forEach(s2=>{
-    const w=new THREE.Mesh(new THREE.BoxGeometry(7.2,.62,3.1),skin);
-    w.position.set(s2*4.3,.05,.5); w.rotation.z=-s2*0.10; w.rotation.y=s2*0.13; g.add(w);
+    const w=new THREE.Mesh(new THREE.BoxGeometry(7.2,.62,3.1),skin2);
+    w.position.set(s2*4.3,.12,.5); w.rotation.z=s2*0.13; w.rotation.y=s2*0.13; g.add(w);
     const lead=new THREE.Mesh(new THREE.BoxGeometry(7.0,.34,.46),gold);
-    lead.position.set(s2*4.3,.14,2.0); lead.rotation.y=s2*0.13; g.add(lead);
+    lead.position.set(s2*4.3,.30,2.0); lead.rotation.z=s2*0.13; lead.rotation.y=s2*0.13; g.add(lead);
     const winglet=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,1.15),skin2);
     winglet.position.set(s2*7.75,.34,.5); winglet.rotation.z=-s2*0.42; winglet.rotation.y=s2*0.13; g.add(winglet);
     // علامة على الجناح (شعار دائري)
@@ -613,13 +620,13 @@ function buildPlane(){
     nav.position.set(s2*6.5,.85,.35); g.add(nav);
   });
   // ذيل رأسي وأفقي
-  const fin=new THREE.Mesh(new THREE.BoxGeometry(.36,3.6,2.4),skin); fin.position.set(0,2.05,-4.3); g.add(fin);
-  const finTip=new THREE.Mesh(new THREE.BoxGeometry(.38,1.0,1.2),gold); finTip.position.set(0,3.7,-4.6); g.add(finTip);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.46,2.9,2.5),skin); fin.position.set(0,1.75,-4.2); g.add(fin);
+  const finTip=new THREE.Mesh(new THREE.BoxGeometry(.48,1.0,1.5),new THREE.MeshLambertMaterial({color:0xd2452e,emissive:0x2a0a04})); finTip.position.set(0,3.35,-4.35); g.add(finTip);
   const stab=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,1.8),skin2); stab.position.set(0,.55,-4.4); g.add(stab);
-  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,1.4,10),dark); eng.rotation.x=Math.PI/2; eng.position.z=-5.4; g.add(eng);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(.5,12),new THREE.MeshBasicMaterial({color:0x8fe4ff})); disc.position.z=-6.1; disc.rotation.y=Math.PI; g.add(disc);
-  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x8fdcff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.30}));
-  flame.scale.set(1.15,1.15,1); flame.position.z=-6.3; g.add(flame); PLANE.flame=flame;
+  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.40,.50,1.2,12),skin2); eng.rotation.x=Math.PI/2; eng.position.z=-5.6; g.add(eng);
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.34,.44,.5,12),new THREE.MeshBasicMaterial({color:0x2a5a78})); nozzle.rotation.x=Math.PI/2; nozzle.position.z=-6.35; g.add(nozzle);
+  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x9fe0ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.22}));
+  flame.scale.set(1.5,.85,1); flame.position.z=-6.9; g.add(flame); PLANE.flame=flame;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.6,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.10,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; PLANE.shadow=shadow;
   g.scale.setScalar(1.0);
@@ -837,7 +844,7 @@ function updatePlayer(dt){
   m.position.set(PL.x,PL.y,PL.z);
   m.rotation.set(PL.pitch,0,PL.roll);
   if(PLANE.propG)PLANE.propG.rotation.z=-G.time*46;
-  if(PLANE.flame){ const f=.9+Math.random()*.5; PLANE.flame.scale.set(4.2*f,4.2*f,1); PLANE.flame.material.opacity=.55+Math.random()*.4; }
+  if(PLANE.flame){ const f=.92+Math.random()*.16; PLANE.flame.scale.set(1.5*f,.85*f,1); PLANE.flame.material.opacity=.20+Math.random()*.10; }
   if(PLANE.shadow){ PLANE.shadow.position.set(PL.x,1.2,PL.z+4); PLANE.shadow.scale.setScalar(1+ (PL.y-9)/60); }
 }
 function aimTarget(){
@@ -1242,7 +1249,7 @@ function startLevel(i){
   G.lvl=i; const L=LEVELS[i];
   SKY_TOP.setHex(L.top); SKY_HOR.setHex(L.hor); SKY_MID.setHex(L.mid);
   if(skyMesh){ skyMesh.material.uniforms.top.value=SKY_TOP; skyMesh.material.uniforms.hor.value=SKY_HOR; skyMesh.material.uniforms.mid.value=SKY_MID; }
-  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR; waterMat.uniforms.topc.value=SKY_TOP; }
+  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR; waterMat.uniforms.topc.value=SKY_TOP; waterMat.uniforms.midc.value=SKY_MID; }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   buildWorld(L);
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
@@ -1336,7 +1343,7 @@ function updateHUD(force){
   if(force||hudCache.sc!==sc){ $('score').textContent=sc.toLocaleString('en-US'); hudCache.sc=sc; }
   const hp=Math.round(G.hp);
   if(force||hudCache.hp!==hp){
-    const f=$('hpFill'); f.style.width=hp+'%'; $('hpTxt').textContent=hp+'%';
+    const f=$('hpFill'); f.style.width=hp+'%'; $('hpTxt').textContent='الطاقة '+hp+'%';
     f.className=hp<30?'crit':(hp<60?'warn':''); hudCache.hp=hp;
   }
   if(force||hudCache.wpn!==G.wpn){

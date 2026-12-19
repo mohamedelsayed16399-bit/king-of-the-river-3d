@@ -688,8 +688,11 @@ function buildLandmarks(L){
       d.position.set(x,10*sc,z); d.rotation.set(0,0,0); d.scale.set(1,sc,1); d.updateMatrix(); cols.setMatrixAt(i,d.matrix); }
     cols.instanceMatrix.needsUpdate=true; g.add(cols);
     const cap=new THREE.InstancedMesh(new THREE.BoxGeometry(7,1.6,7),stone,NCOL);
+    const base=new THREE.InstancedMesh(new THREE.BoxGeometry(8.4,2.2,8.4),stone,NCOL);
     for(let i=0;i<NCOL;i++){ const p=cp[i];
-      d.position.set(p.x,20*p.sc,p.z); d.rotation.set(0,0,0); d.scale.set(1,1,1); d.updateMatrix(); cap.setMatrixAt(i,d.matrix); }
+      d.position.set(p.x,20*p.sc,p.z); d.rotation.set(0,0,0); d.scale.set(1,1,1); d.updateMatrix(); cap.setMatrixAt(i,d.matrix);
+      d.position.set(p.x,1.1,p.z); d.updateMatrix(); base.setMatrixAt(i,d.matrix); }
+    base.instanceMatrix.needsUpdate=true; g.add(base);
     cap.instanceMatrix.needsUpdate=true; g.add(cap);
     [-1,1].forEach(s2=>{ [480,1500,2500].forEach(z0=>{
       const ob=new THREE.Mesh(new THREE.CylinderGeometry(2.4,3.6,44,4),stone); ob.position.set(s2*66,22,z0); ob.rotation.y=Math.PI/4; g.add(ob);
@@ -2185,7 +2188,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r101 · 17:26';
+const BUILD='r102 · 17:30';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

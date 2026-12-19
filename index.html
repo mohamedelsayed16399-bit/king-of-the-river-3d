@@ -61,6 +61,9 @@ canvas{display:block;width:100%;height:100%}
 #toast.on{opacity:1;transform:scale(1)}
 #toast.top{top:152px}
 #toast span{display:inline-block;padding:5px 15px;border-radius:999px;background:rgba(12,5,2,.66);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#hint{position:absolute;top:198px;left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#fff2d8;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4}
+#hint.on{opacity:1}
+#hint div{display:inline-block;padding:9px 17px;border-radius:14px;background:rgba(10,6,3,.62);line-height:1.75;box-shadow:0 6px 18px rgba(0,0,0,.42)}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px;text-align:center;background:radial-gradient(ellipse at 50% 32%,rgba(9,26,44,.52),rgba(3,7,13,.88));backdrop-filter:blur(3px);z-index:5}
 .screen.on{display:flex}
 h1{font-size:30px;line-height:1.25;background:linear-gradient(180deg,#fff3cf,#ffbf5e 60%,#e08a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(255,150,40,.35))}
@@ -104,6 +107,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
     </div>
     <div id="hitFx"></div><div id="lowFx"></div>
     <div id="toast"></div>
+    <div id="hint"></div>
   </div>
 
   <div class="screen on" id="scrStart">
@@ -1699,6 +1703,7 @@ function startLevel(i){
   spawnEnemy('boat',{dz:168,x:30});
   spawnEnemy('plane',{dz:215});
   G.phase='play'; G.runT=0;
+  if(!SIM&&G.lvl===0) showHint('اسحب بإصبعك للتحكم<br>النار بتضرب لوحدها',3.8);
   updateHUD(true);
 }
 function updateSpawner(dt){
@@ -1804,6 +1809,11 @@ function updateHUD(force){
   if(G.boss){ const p=Math.max(0,G.boss.hp/G.boss.maxHp*100); $('bossFill').style.width=p+'%'; }
   const bst=store.get('best',0);
   if(force||hudCache.best!==bst){ $('best').textContent=bst.toLocaleString('en-US'); hudCache.best=bst; }
+}
+function showHint(html,secs){
+  const el=$('hint'); el.innerHTML='<div></div>'; el.firstChild.innerHTML=html;
+  el.classList.add('on');
+  clearTimeout(el.__t); el.__t=setTimeout(()=>{ el.classList.remove('on'); },(secs||3.6)*1000);
 }
 let toastT=0;
 function toast(txt,secs,top){
@@ -2018,7 +2028,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r58 · 13:05';
+const BUILD='r59 · 13:11';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

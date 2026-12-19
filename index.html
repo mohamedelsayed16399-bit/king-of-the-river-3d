@@ -208,6 +208,12 @@ const Snd={ctx:null,master:null,eng:null,on:true,ready:false,
     setTimeout(tick,300);
   }
 };
+/* أي نداء صوت لازم يبقى آمن: استثناء من الصوت ميكسرش اللعبة */
+for(const k of Object.keys(Snd)){
+  const fn=Snd[k];
+  if(typeof fn!=='function')continue;
+  Snd[k]=function(){ try{ return fn.apply(Snd,arguments); }catch(e){ return undefined; } };
+}
 
 /* ---------- رسم التكسشيرات مرة واحدة على كانفس ---------- */
 function tex(w,h,draw,rep){
@@ -341,47 +347,60 @@ function buildSky(){
 function makeWater(){
   const geo=new THREE.PlaneGeometry(760,12000,1,1);
   const mat=new THREE.ShaderMaterial({
-    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x1d5a70)},
-      shal:{value:new THREE.Color(0x2f8494)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},fogc:{value:FOG},nrm:{value:TX.waterN}},
+    uniforms:{t:{value:0},sun:{value:SUN},cam:{value:new THREE.Vector3()},deep:{value:new THREE.Color(0x0f4a63)},
+      shal:{value:new THREE.Color(0x2b95a8)},skyc:{value:new THREE.Color(0xffb98a)},topc:{value:new THREE.Color(0x18324f)},fogc:{value:FOG},nrm:{value:TX.waterN}},
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`
       uniform float t; uniform vec3 sun,cam,deep,shal,skyc,topc,fogc; uniform sampler2D nrm; varying vec3 vW;
+      mat2 rot2(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
       void main(){
         vec2 p=vW.xz;
-        vec3 n1=texture2D(nrm,vec2(p.x*0.004,p.y*0.055)+vec2(t*0.002,t*0.012)).rgb*2.0-1.0;
-        vec3 n2=texture2D(nrm,vec2(p.x*0.012,p.y*0.16)-vec2(t*0.004,t*0.020)).rgb*2.0-1.0;
+        vec2 u1=rot2(0.35)*p*0.011+vec2(t*0.006,t*0.014);
+        vec2 u2=rot2(-0.62)*p*0.028-vec2(t*0.010,t*0.026);
+        vec2 u3=rot2(1.10)*p*0.070+vec2(t*0.018,t*0.048);
+        vec3 n1=texture2D(nrm,u1).rgb*2.0-1.0;
+        vec3 n2=texture2D(nrm,u2).rgb*2.0-1.0;
+        vec3 n3=texture2D(nrm,u3).rgb*2.0-1.0;
+        vec2 u4=rot2(2.10)*p*0.26+vec2(t*0.055,t*0.105);
+        vec3 n4=texture2D(nrm,u4).rgb*2.0-1.0;
         float d=length(cam-vW);
+        float nearR=1.0-smoothstep(12.0,200.0,d);
         float fade=1.0-smoothstep(150.0,900.0,d);
-        float wv1=sin(vW.z*0.42+t*0.7+n1.y*2.2);
-        float wv2=sin(vW.z*0.17-t*0.45+n2.y*1.6);
-        float longw=wv1*0.55+wv2*0.45;
-        vec3 N=normalize(vec3((n1.x*0.30+n2.x*0.20),1.0,(n1.y*0.30+n2.y*0.20+longw*0.22)));
+        float hgt=n1.r*0.5+n2.r*0.3+n3.r*0.2;
+        vec3 N=normalize(vec3(n1.x*0.16+n2.x*0.13+n3.x*0.09,1.0,n1.y*0.16+n2.y*0.13+n3.y*0.09+(hgt-0.5)*0.10));
+        N+=vec3(n4.x*0.55,0.0,n4.y*0.55)*nearR;
+        N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
         float fres=pow(1.0-max(dot(N,V),0.0),4.0);
-        vec3 col=mix(deep,shal,0.5);
+        vec3 col=mix(deep,shal,clamp(0.55+0.35*(hgt-0.5),0.0,1.0));
         vec3 R=reflect(-V,N);
         float elev=clamp(R.y,0.0,1.0);
         vec3 skyRefl=mix(skyc,topc,pow(elev,0.55));
-        col=mix(col,skyRefl*1.02,0.20+fres*0.80);
+        col=mix(col,skyRefl*1.02,0.10+fres*0.50);
+        float bankRefl=smoothstep(26.0,56.0,abs(vW.x))*(0.55+0.45*n2.r);
+        col=mix(col,vec3(0.14,0.13,0.15),bankRefl*0.55*(1.0-smoothstep(180.0,650.0,d)));
         vec3 L=normalize(sun);
-        float spec=pow(max(dot(R,L),0.0),180.0);
-        float sheen=pow(max(dot(R,L),0.0),10.0);
-        col+=vec3(1.0,0.92,0.78)*spec*1.6+vec3(1.0,0.78,0.55)*sheen*0.22;
-        float crest=smoothstep(0.72,0.98,n2.x*0.5+0.5)*fade;
-        col+=vec3(0.95,0.97,1.0)*crest*0.045;
-        float bd=abs(abs(vW.x)-58.0);
-        float rl=smoothstep(26.0,0.0,bd)*(0.5+0.5*sin(vW.z*0.55+n1.x*7.0));
-        col=mix(col,vec3(1.0,0.72,0.42),rl*0.20);
-        col+=vec3(1.0,0.82,0.62)*max(0.0,longw)*0.035*fade;
-        float streak=exp(-abs(vW.x-cam.x)*0.030)*smoothstep(10.0,520.0,d);
-        col+=vec3(1.0,0.60,0.32)*streak*0.85;
-        col+=vec3(1.0,0.78,0.52)*pow(max(0.0,1.0-abs(vW.x-cam.x)*0.010),2.0)*0.18;
+        float sp=max(dot(R,L),0.0);
+        float glitter=pow(sp,180.0)*(0.35+0.90*n3.r);
+        float sheen=pow(sp,9.0)*0.14;
+        col+=vec3(1.0,0.94,0.84)*glitter*2.6+vec3(1.0,0.80,0.60)*sheen;
+        float streak=exp(-abs(vW.x-cam.x)*0.045)*smoothstep(8.0,420.0,d);
+        streak*=smoothstep(0.42,0.72,n3.b*0.5+0.5);
+        col+=vec3(1.0,0.70,0.40)*streak*0.55;
+        float ripple=smoothstep(0.55,0.95,n4.r)*nearR;
+        col*=1.0+(n4.r-0.5)*0.55*nearR;
+        col+=vec3(0.80,0.90,1.0)*ripple*0.16;
+        float crest=smoothstep(0.86,1.0,n3.g*0.5+0.5)*fade;
+        col+=vec3(0.92,0.96,1.0)*crest*0.06;
+        col=mix(col,deep*0.95,smoothstep(170.0,20.0,d)*0.25);
+        col+=vec3(1.0,0.62,0.36)*smoothstep(300.0,950.0,d)*0.10;
         float bank=smoothstep(50.0,60.0,abs(vW.x));
-        col=mix(col,vec3(0.30,0.33,0.28),bank*0.55);
+        col=mix(col,vec3(0.28,0.31,0.27),bank*0.55);
         col=mix(col,fogc,smoothstep(220.0,1050.0,d));
         gl_FragColor=vec4(col,1.0);
-      }`,fog:false});
+      }
+`,fog:false});
   const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,4500); waterMat=mat; return m;
 }
 
@@ -577,13 +596,12 @@ function buildPlane(){
   const frame=new THREE.Mesh(new THREE.TorusGeometry(1.02,.09,5,12,Math.PI),dark); frame.position.set(0,.95,2.2); frame.rotation.y=Math.PI/2; g.add(frame);
   // أجنحة بسماكة وطرف مرفوع
   [-1,1].forEach(s2=>{
-    const w=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,2.9),skin);
-    w.position.set(s2*3.6,.05,.5); w.rotation.z=-s2*0.10; w.rotation.y=s2*0.13; g.add(w);
-    const lead=new THREE.Mesh(new THREE.BoxGeometry(5.7,.3,.42),gold);
-    lead.position.set(s2*3.6,.12,1.9); lead.rotation.y=s2*0.13; g.add(lead);
-    const tipf=new THREE.Mesh(new THREE.BoxGeometry(.22,1.25,1.7),skin2);
-    tipf.position.set(s2*6.45,.62,.35); tipf.rotation.z=-s2*0.16; g.add(tipf);
-    const pod=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,2.2,8),dark); pod.rotation.x=Math.PI/2; pod.position.set(s2*2.6,-.42,1.1); g.add(pod);
+    const w=new THREE.Mesh(new THREE.BoxGeometry(7.2,.62,3.1),skin);
+    w.position.set(s2*4.3,.05,.5); w.rotation.z=-s2*0.10; w.rotation.y=s2*0.13; g.add(w);
+    const lead=new THREE.Mesh(new THREE.BoxGeometry(7.0,.34,.46),gold);
+    lead.position.set(s2*4.3,.14,2.0); lead.rotation.y=s2*0.13; g.add(lead);
+    const winglet=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,1.15),skin2);
+    winglet.position.set(s2*7.75,.34,.5); winglet.rotation.z=-s2*0.42; winglet.rotation.y=s2*0.13; g.add(winglet);
     // علامة على الجناح (شعار دائري)
     const mark=new THREE.Mesh(new THREE.CircleGeometry(.72,14),new THREE.MeshBasicMaterial({color:0xe0aa4a}));
     mark.rotation.x=-Math.PI/2; mark.position.set(s2*4.2,.28,.6); g.add(mark);
@@ -593,13 +611,13 @@ function buildPlane(){
     nav.position.set(s2*6.5,.85,.35); g.add(nav);
   });
   // ذيل رأسي وأفقي
-  const fin=new THREE.Mesh(new THREE.BoxGeometry(.28,2.9,2.1),skin); fin.position.set(0,1.75,-4.3); g.add(fin);
-  const finTip=new THREE.Mesh(new THREE.BoxGeometry(.3,.9,1.1),gold); finTip.position.set(0,3.05,-4.6); g.add(finTip);
-  const stab=new THREE.Mesh(new THREE.BoxGeometry(4.9,.3,1.5),skin2); stab.position.set(0,.55,-4.4); g.add(stab);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.36,3.6,2.4),skin); fin.position.set(0,2.05,-4.3); g.add(fin);
+  const finTip=new THREE.Mesh(new THREE.BoxGeometry(.38,1.0,1.2),gold); finTip.position.set(0,3.7,-4.6); g.add(finTip);
+  const stab=new THREE.Mesh(new THREE.BoxGeometry(5.8,.42,1.8),skin2); stab.position.set(0,.55,-4.4); g.add(stab);
   const eng=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,1.4,10),dark); eng.rotation.x=Math.PI/2; eng.position.z=-5.4; g.add(eng);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.5,12),new THREE.MeshBasicMaterial({color:0x8fe4ff})); disc.position.z=-6.1; disc.rotation.y=Math.PI; g.add(disc);
-  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x8fdcff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.7}));
-  flame.scale.set(1.9,1.9,1); flame.position.z=-6.3; g.add(flame); PLANE.flame=flame;
+  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0x8fdcff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.30}));
+  flame.scale.set(1.15,1.15,1); flame.position.z=-6.3; g.add(flame); PLANE.flame=flame;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.6,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.10,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2; shadow.position.y=-30; PLANE.shadow=shadow;
   g.scale.setScalar(1.0);
@@ -851,15 +869,14 @@ function hurtPlayer(d){
   if(G.shield>0){ const a=Math.min(G.shield,d); G.shield-=a; d-=a; }
   if(d<=0)return;
   G.hp-=d; G.stats.dmg+=d; PL.inv=.55; G.shake=Math.min(1.4,G.shake+d*.045); G.dmgFlash=1;
-  Snd.hit();
   if(G.hp<=0){ G.hp=0; killPlayer(); }
   else if(G.hp<30) $('lowFx').style.opacity=.55;
+  Snd.hit();
 }
 function killPlayer(){
-  G.phase='dead'; PL.alive=false;
-  boom(PL.x,PL.y,PL.z,2.6,true); Snd.boom(true); Snd.engine(0,false);
-  G.shake=2.2;
+  G.phase='dead'; PL.alive=false; G.shake=2.2;
   if(!SIM) setTimeout(()=>showOver(false),1100);
+  try{ boom(PL.x,PL.y,PL.z,2.6,true); Snd.boom(true); Snd.engine(0,false); }catch(err){}
 }
 function addScore(n){
   G.combo=Math.min(20,G.combo+1); G.comboT=2.6;
@@ -991,7 +1008,7 @@ function updateEnemies(dt){
       e.fireT-=dt; if(e.fireT<=0){ e.fireT=rnd(2.2,3.4); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
     }
     if(e.flash>0){ e.flash=Math.max(0,e.flash-dt*11);
-      const v=e.flash*0.45; if(e.mats)for(const m of e.mats)m.emissive.setRGB(v,v,v*0.92); }
+      const v=e.flash*0.5; if(e.mats)for(const m of e.mats)m.emissive.setRGB(v,v*0.76,v*0.40); }
     if(e.shadow){ e.shadow.position.set(e.x,1.3,e.z); }
     // تصادم مع اللاعب
     const dx=e.x-PL.x, dy=e.y-PL.y, dz=e.z-PL.z;
@@ -1012,9 +1029,6 @@ function damageEnemy(e,d,byPlayer){
 }
 function onKill(e){
   const wasBoss=e.kind==='boss';
-  boom(e.x,e.y,e.z,wasBoss?4.2:(e.kind==='balloon'?2.2:2.0),true);
-  Snd.boom(wasBoss);
-  if(e.kind==='balloon'||wasBoss) splash(e.x,e.z,1.4);
   if(e.shadow){scene.remove(e.shadow);e.shadow=null;}
   scene.remove(e.mesh);
   if(!wasBoss){
@@ -1024,6 +1038,11 @@ function onKill(e){
     else if(r<.2) makePickup(G.hp<60?'hp':'shield',e.x,e.y,e.z);
     else if(r<.24) makePickup('bomb',e.x,e.y,e.z);
   }
+  try{
+    boom(e.x,e.y,e.z,wasBoss?4.2:(e.kind==='balloon'?2.2:2.0),true);
+    if(e.kind==='balloon'||wasBoss) splash(e.x,e.z,1.4);
+    Snd.boom(wasBoss);
+  }catch(err){}
 }
 function killEnemy(e,scored){ if(e.shadow){scene.remove(e.shadow);e.shadow=null;} if(e.mesh)scene.remove(e.mesh); }
 
@@ -1105,8 +1124,8 @@ function updateBoss(e,dt){
   e.t+=dt;
   const p=e.hp/e.maxHp;
   if(e.hitT>0){ e.hitT-=dt; e.mesh.scale.setScalar(1.05); } else e.mesh.scale.setScalar(1);
-  if(e.flash>0){ e.flash=Math.max(0,e.flash-dt*11); const v=e.flash*0.45;
-    if(e.mats)for(const m of e.mats)m.emissive.setRGB(v,v,v*0.92); }
+  if(e.flash>0){ e.flash=Math.max(0,e.flash-dt*11); const v=e.flash*0.5;
+    if(e.mats)for(const m of e.mats)m.emissive.setRGB(v,v*0.76,v*0.40); }
   e.phase=p<.3?2:(p<.65?1:0);
   const cx=Math.sin(e.t*.55)*30;
   e.x=lerp(e.x,cx,1-Math.pow(.06,dt));
@@ -1142,8 +1161,8 @@ function updatePickups(dt){
     p.g.rotation.y+=dt*1.6;
     const dx=PL.x-p.g.position.x, dy=PL.y-p.g.position.y, dz=PL.z-p.g.position.z, d=Math.hypot(dx,dy,dz);
     if(d<26){ p.g.position.x+=dx/d*46*dt; p.g.position.y+=dy/d*46*dt; p.g.position.z+=dz/d*46*dt; }
-    if(d<6||p.g.position.z<PL.z-30){
-      if(d<6){ collect(p.type); Snd.pick(); boom(p.g.position.x,p.g.position.y,p.g.position.z,.5,true); }
+    if(d<7.5||p.g.position.z<PL.z-8){
+      if(d<7.5){ collect(p.type); Snd.pick(); boom(p.g.position.x,p.g.position.y,p.g.position.z,.5,true); }
       scene.remove(p.g); PICK.list.splice(i,1);
     }
   }
@@ -1197,13 +1216,13 @@ function useBomb(){
   updateHUD(true);
 }
 function updateCamera(dt){
-  const tx=PL.x*.62, ty=PL.y+7.6, tz=PL.z-33;
+  const tx=PL.x*.62, ty=PL.y+6.4, tz=PL.z-26.5;
   const k=1-Math.pow(.0012,dt);
   camPos.x=lerp(camPos.x,tx,k); camPos.y=lerp(camPos.y,ty,k*1.2); camPos.z=lerp(camPos.z,tz,1-Math.pow(.00003,dt));
   camera.position.set(camPos.x,camPos.y,camPos.z);
   if(G.shake>0.001){ camera.position.x+=rnd(-1,1)*G.shake*1.3; camera.position.y+=rnd(-1,1)*G.shake*1.3; G.shake*=Math.pow(.02,dt); }
   camera.up.set(Math.sin(PL.roll*.42),Math.cos(PL.roll*.42),0);
-  camera.lookAt(PL.x*.85,PL.y+2.6,PL.z+58);
+  camera.lookAt(PL.x*.85,PL.y+3.0,PL.z+52);
   const fov=70+Math.min(8,PL.speed*.06); if(Math.abs(camera.fov-fov)>.2){ camera.fov=lerp(camera.fov,fov,1-Math.pow(.1,dt)); camera.updateProjectionMatrix(); }
 }
 
@@ -1252,12 +1271,12 @@ function updateSpawner(dt){
 function levelClear(){
   G.phase='clear'; G.hover=false;
   const bonus=800+G.lvl*400; G.score+=bonus;
-  Snd.levelUp(); toast('المرحلة خلصت! +'+bonus,2.4);
   G.shake=.6; updateHUD(true);
   if(!SIM) setTimeout(()=>{
     if(G.lvl+1<LEVELS.length) showIntro(G.lvl+1);
     else showOver(true);
   },2400);
+  try{ Snd.levelUp(); toast('المرحلة خلصت! +'+bonus,2.4); }catch(err){}
 }
 
 /* ---------- التحكم ---------- */

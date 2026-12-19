@@ -1124,6 +1124,7 @@ let camPos=new THREE.Vector3(), camLook=new THREE.Vector3(0,26,40);
 
 function resetPlayer(){
   PL.x=0;PL.y=26;PL.z=0;PL.vx=0;PL.vy=0;PL.roll=0;PL.pitch=0;PL.inv=1.6;PL.fireT=0;PL.alive=true;PL.speed=56;
+  if(PL.mesh)PL.mesh.visible=true; if(PLANE.shadow)PLANE.shadow.visible=true; if(PLANE.flame)PLANE.flame.visible=true;
 }
 function updatePlayer(dt){
   const steer=INPUT.steer;                       // {x,y} -1..1
@@ -1200,6 +1201,8 @@ function hurtPlayer(d){
 }
 function killPlayer(){
   G.phase='dead'; PL.alive=false; G.shake=2.2; G.sumT+=G.runT;
+  /* الطيارة اختفت في الانفجار، مش واقفة في نصه */
+  if(PL.mesh)PL.mesh.visible=false; if(PLANE.shadow)PLANE.shadow.visible=false; if(PLANE.flame)PLANE.flame.visible=false;
   if(!SIM) setTimeout(()=>showOver(false),1100);
   try{ boom(PL.x,PL.y,PL.z,2.6,true); Snd.boom(true); Snd.engine(0,false); }catch(err){}
 }
@@ -1876,7 +1879,8 @@ function loop(ts){
   while(acc>=1/60&&guard<4){ step(1/60); acc-=1/60; guard++; }
   if(acc>1/60)acc=0;
   if(G.phase!==lastPhase){ lastPhase=G.phase; warmFrames=3; }
-  const active=(G.phase==='play'||G.phase==='dying'||G.phase==='clear'||G.phase==='win'||G.phase==='intro');
+  /* 'dead' كمان: من غيرها الانفجار بيتولد ومبيترسمش، واللاعب بيشوف فريم واقف قبل شاشة النهاية */
+  const active=(G.phase==='play'||G.phase==='dead'||G.phase==='dying'||G.phase==='clear'||G.phase==='win'||G.phase==='intro');
   if(renderer&&!SIM&&(active||warmFrames>0)){ if(warmFrames>0)warmFrames--; renderer.render(scene,camera); }
 }
 
@@ -1953,7 +1957,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r49 · 08:10';
+const BUILD='r50 · 08:13';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

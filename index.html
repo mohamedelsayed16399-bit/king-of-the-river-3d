@@ -912,7 +912,7 @@ function fireBullet(x,y,z,vx,vy,vz,dmg,big,pierce){
 }
 function enemyBullet(x,y,z,vx,vy,vz,dmg,r){
   const b=BUL.e.find(o=>!o.on); if(!b)return;
-  b.on=true;b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.dmg=Math.round(dmg*0.8);b.life=4.2;b.r=r||1.6;
+  b.on=true;b.x=x;b.y=y;b.z=z;b.vx=vx;b.vy=vy;b.vz=vz;b.dmg=Math.max(3,Math.round(dmg*0.72));b.life=4.2;b.r=r||1.6;
 }
 const _d=new THREE.Object3D();
 function syncBullets(){
@@ -1343,12 +1343,12 @@ function spawnEnemy(kind,opt){
   opt=opt||{};
   const e={kind:kind,hp:1,maxHp:1,r:4,vx:0,vy:0,vz:0,fireT:rnd(.6,1.8),t:0,dead:false,score:60,mesh:null,phase:0};
   if(kind==='boat'){ e.mesh=makeEnemyBoat(); e.mesh.scale.setScalar(1.25); e.x=opt.x!==undefined?opt.x:rnd(-48,48); e.y=2; e.z=PL.z+(opt.dz||215);
-    e.hp=18+G.lvl*1; e.r=6; e.score=70; e.vx=rnd(-6,6); e.fireT=rnd(1.3,2.9); }
+    e.hp=18+G.lvl*1; e.r=6; e.score=70; e.vx=rnd(-6,6); e.fireT=rnd(.85,1.9); }
   else if(kind==='plane'){ e.mesh=makeEnemyPlane(); e.x=opt.x!==undefined?opt.x:pick([-1,1])*rnd(20,55);
     e.y=opt.y!==undefined?opt.y:clamp(PL.y+rnd(-14,14),12,58); e.z=PL.z+(opt.dz||200);
-    e.hp=13+G.lvl*1; e.r=5; e.score=90; e.vz=-46-G.lvl*4; e.vx=-e.x*.22; e.vy=0; e.fireT=rnd(.9,2.0); }
+    e.hp=13+G.lvl*1; e.r=5; e.score=90; e.vz=-46-G.lvl*4; e.vx=-e.x*.22; e.vy=0; e.fireT=rnd(.6,1.3); }
   else if(kind==='balloon'){ e.mesh=makeBalloon(); e.mesh.scale.setScalar(1.15); e.x=opt.x!==undefined?opt.x:rnd(-45,45); e.y=rnd(32,50); e.z=PL.z+(opt.dz||215);
-    e.hp=8; e.r=6; e.score=80; e.vx=rnd(-4,4); e.fireT=rnd(1.7,3.2); }
+    e.hp=8; e.r=6; e.score=80; e.vx=rnd(-4,4); e.fireT=rnd(1.15,2.2); }
   else if(kind==='boss'){ return spawnBoss(opt); }
   e.maxHp=e.hp;
   if(!e.mesh)return null;
@@ -1358,7 +1358,7 @@ function spawnEnemy(kind,opt){
   EN.push(e); return e;
 }
 function enemyShoot(e){
-  const spd=95+G.lvl*7;
+  const spd=72+G.lvl*6;
   if(e.kind==='boat'){
     const v=aimAt(e.x,e.y+4,e.z,spd);
     for(let i=-1;i<=1;i++) enemyBullet(e.x+i*1.4,e.y+4.5,e.z, v.x+i*3,v.y+rnd(-1,1),v.z, 7, 1.5);
@@ -1380,16 +1380,16 @@ function updateEnemies(dt){
       e.x+=e.vx*dt; if(Math.abs(e.x)>52)e.vx*=-1;
       e.mesh.position.set(e.x,e.y+Math.sin(e.t*1.6)*.25,e.z);
       e.mesh.rotation.z=Math.sin(e.t*1.2)*.05;
-      e.fireT-=dt; if(e.fireT<=0){ e.fireT=rnd(1.5,2.5); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
+      e.fireT-=dt; if(e.fireT<=0){ e.fireT=rnd(.65,1.15); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
     } else if(e.kind==='plane'){
       e.x+=e.vx*dt; e.z+=e.vz*dt; e.y+=Math.sin(e.t*1.7)*6*dt;
       e.mesh.position.set(e.x,e.y,e.z); e.mesh.rotation.z=Math.sin(e.t*1.9)*.5;
-      e.fireT-=dt; if(e.fireT<=0&&e.z>PL.z+40){ e.fireT=rnd(.9,1.7); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
+      e.fireT-=dt; if(e.fireT<=0&&e.z>PL.z+40){ e.fireT=rnd(.45,.85); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
       if(e.z<PL.z-70||e.z>PL.z+420) e.dead=true;
     } else if(e.kind==='balloon'){
       e.x+=e.vx*dt; if(Math.abs(e.x)>50)e.vx*=-1;
       e.mesh.position.set(e.x,e.y+Math.sin(e.t*1.1)*.6,e.z); e.mesh.rotation.y=e.t*.3;
-      e.fireT-=dt; if(e.fireT<=0){ e.fireT=rnd(2.2,3.4); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
+      e.fireT-=dt; if(e.fireT<=0){ e.fireT=rnd(1.0,1.7); if(inView(e.x,e.y,e.z)) enemyShoot(e); }
     }
     if(e.flash>0){ e.flash=Math.max(0,e.flash-dt*11);
       const v=e.flash*0.5; if(e.mats)for(const m of e.mats)m.emissive.setRGB(v,v*0.76,v*0.40); }
@@ -2126,7 +2126,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r84 · 15:59';
+const BUILD='r85 · 16:15';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -1918,6 +1918,9 @@ function step(dt){
   for(let bi=0;bi<boats.length;bi++){
     const b=boats[bi]; const u=b.userData;
     const wk=wakes[bi];
+    /* المراكب البعيدة بتبلع draw call من غير ما تبان: الضباب بيبدأ عند ١٧٠ */
+    { const dzB=b.position.z-PL.z, vis=(dzB<300&&dzB>-45);
+      if(b.visible!==vis){ b.visible=vis; if(wk) wk.visible=vis; } }
     if(u.axis==='x'){
       if(wk) wk.position.set(b.position.x-u.dirx*9.0,1.45,b.position.z);
       b.position.y=u.base+Math.sin(G.time*1.2+u.ph)*.35;
@@ -2067,7 +2070,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r67 · 14:08';
+const BUILD='r69 · 14:15';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

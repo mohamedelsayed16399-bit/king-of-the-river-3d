@@ -470,6 +470,9 @@ function buildSky(){
 }
 
 /* ---------- النيل ---------- */
+/* r127: الاتنين في نفس البناء — ?water=old يشغّل الطريقة القديمة (اللمعة على كل الشاشة)
+   و?water=new (الافتراضي) اللمعة جوّه العمود بس. عشان أي A/B يبقى في نفس الـlease ونفس التاب. */
+const WATER_OLD=/[?&]water=old/.test(location.search);
 function makeWater(){
   const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
@@ -546,7 +549,7 @@ function makeWater(){
         /* r126: اللمعة بتتحسب جوّه عمود الشمس بس — برّه العمود cmask≈0 والنتيجة صفر،
            وده بيوفّر ~٦ sin + قراءات ضوضاء لكل بكسل في معظم الشاشة. */
         float sunCol=0.0;
-        if(cmask>0.015){
+        if(${WATER_OLD?'true':'false'} || cmask>0.015){
         float wpA=sin(lat2*0.31)*1.7+sin(along*0.11)*0.9;
         float wpB=sin(along*0.13)*2.3+sin(lat2*0.07)*1.1;
         /* r123: اللمعة نفسها بقت من الضوضاء مش من ضرب موجتين — ضرب موجتين هو اللي كان بيعمل الشبكة.
@@ -2521,7 +2524,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r126 · 23:50';
+const BUILD='r127 · 23:55';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

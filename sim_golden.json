@@ -1,0 +1,8 @@
+{
+ "hash": 2498803255,
+ "steps": 3600,
+ "phase": "play",
+ "seed": 12345,
+ "recorded_on": "r133 — البوابة اتصلحت: كانت بتقيس أثر أول بناء للعالم مش الفيزياء (٣ نداءات متتالية في نفس الصفحة = ٣ بصمات). دلوقتي __ladder بتعمل نداء تسخين وبتقيس التاني، والذهبي بقى البصمة الدافية.",
+ "note": "proved both ways by qa/ladder_gate_test.py: extra Object3D in the city group leaves the hash unchanged; PL.speed 56->58 changes it"
+}

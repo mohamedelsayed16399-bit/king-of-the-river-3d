@@ -1482,7 +1482,15 @@ function drawTel(e,k){
 }
 function spawnBoss(opt){
   const L=LEVELS[G.lvl];
-  const e={kind:'boss',hp:L.boss.hp,maxHp:L.boss.hp,r:22,score:1500,t:0,dead:false,phase:0,fireT:1.6,ringT:3.2,spawnT:5,
+  /* القتال بيتقاس بالوقت مش برقم دم ثابت: البوس بياخد دم على قد ضرر
+     اللاعب الحالي. دم ثابت + سلاح بيتقوّى أربع مرات = قتال 11 ثانية
+     أو 50 ثانية، وهو نفس البوس. */
+  /* الأرقام دي مقاسة على البوس نفسه، مش محسوبة من الورق:
+     السلاح 1 و2 و3 و4 بيعملوا 12.4 و49.4 و73.4 و114 ضرر في الثانية. */
+  const DPSW=[12.4,12.4,49.4,73.4,114];
+  const target=16+G.lvl*2, dps=DPSW[Math.max(1,Math.min(4,G.wpn))];
+  const hp=Math.round(Math.min(2100,Math.max(150,dps*target)));
+  const e={kind:'boss',hp:hp,maxHp:hp,r:22,score:1500,t:0,dead:false,phase:0,fireT:1.6,ringT:3.2,spawnT:5,
     x:0,y:0,z:PL.z+380,vx:0,vy:0,vz:0,mesh:makeBossModel(G.lvl),hitT:0};
   e.mesh.position.set(e.x,e.y,e.z); scene.add(e.mesh);
   e.cue=makeBossCues(); e.tel=null;
@@ -2001,7 +2009,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r52 · 08:31';
+const BUILD='r53 · 08:35';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,updateHazards,hitBoat,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

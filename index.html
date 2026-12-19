@@ -957,7 +957,7 @@ function makeRescue(x,z){
     new THREE.MeshLambertMaterial({color:0xff9a2a,emissive:0x9a3c06}));
   mark.position.y=38; g.add(mark);
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd98a,transparent:true,depthWrite:false}));
-  gl.scale.setScalar(10); gl.position.y=1.6; g.add(gl);
+  gl.scale.setScalar(6.5); gl.position.y=1.4; g.add(gl);
   g.position.set(x,.55,z); scene.add(g);
   RESCUE.push({g,arms,beam,core,top,mark,gl,t:rnd(0,6),got:false});
 }
@@ -976,11 +976,14 @@ function updateRescue(dt){
     r.beam.material.opacity=(.22+pulse*.16)*fade;
     r.beam.scale.set(1+pulse*.10,1,1+pulse*.10);
     r.core.material.opacity=(.42+pulse*.20)*fade;
-    r.top.material.opacity=.60+pulse*.40;
-    r.top.scale.setScalar(14+pulse*6);
+    /* القمة بتكبر وهي بعيدة وبتصغر وهي قريبة: علامة طريق مش حاجة تطير فيها */
+    const far=.25+.75*fade;
+    r.top.material.opacity=(.60+pulse*.40)*far;
+    r.top.scale.setScalar((14+pulse*6)*far);
     r.mark.rotation.y+=dt*1.1; r.mark.rotation.z=Math.sin(r.t*.9)*.18;
-    r.mark.scale.setScalar(1+pulse*.22);
-    r.gl.material.opacity=.55+pulse*.25;
+    r.mark.scale.setScalar((1+pulse*.22)*far);
+    r.mark.visible=fade>.03;
+    r.gl.material.opacity=(.30+pulse*.18)*(.40+.60*fade);
     if(!r.got){
       const dx=PL.x-r.g.position.x, dy=PL.y-r.g.position.y, dz=PL.z-r.g.position.z;
       if(Math.sqrt(dx*dx+dy*dy+dz*dz)<19){
@@ -1803,7 +1806,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r35 · 05:47';
+const BUILD='r37 · 05:52';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,spawnBoss,startTel,bossFire,get boats(){return boats;},get RESCUE(){return RESCUE;},makeRescue,updateRescue,get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,

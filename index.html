@@ -1829,7 +1829,8 @@ function initInput(){
   $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens();
     /* خلصت النيل كله؟ 'جرّب تاني' معناها من أول النهر، مش من آخر مرحلة */
     if(G.phase==='win'){ G.wpn=1; G.bombs=2; G.score=0; resetRunStats(); showIntro(0); }
-    else showIntro(G.lvl); });
+    /* الموت في نفس المرحلة: نرجع نطير على طول — نقرة واحدة مش اتنين */
+    else { startLevel(G.lvl); $('hud').classList.add('on'); } });
   $('homeBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
 }
 function keySteer(){
@@ -2114,7 +2115,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r80 · 15:32';
+const BUILD='r81 · 15:38';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

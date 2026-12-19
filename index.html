@@ -163,7 +163,8 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v), lerp=(a,b,t)=>a+(b-a)*t;
 const LAMPW=[];   /* مواقع الكشافات — للفحص المرئي */
-const LAMPREG=/[?&]lampreg=1/.test(location.search);  /* ذراع التحكم للفحص: الإيقاع القديم المتساوي */
+const LAMPREG=/[?&]lampreg=1/.test(location.search);
+const NOCLAMP=/[?&]noclamp=1/.test(location.search);   /* r134: ذراع تحكم لفحص الخلوص — بيشيل ضبط حافة المجرى */  /* ذراع التحكم للفحص: الإيقاع القديم المتساوي */
 /* r111: عشوائية مفصولة — تيار للديكور وتيار للعب. تغيير الواجهات ميقدرش يحرك مركب. */
 const mkRng=(sd)=>{ let x=(sd>>>0)||1; return ()=>{ x=(Math.imul(x,1664525)+1013904223)>>>0; return x/4294967296; }; };
 const DECO_RNG=mkRng(0x5EED1234);
@@ -648,7 +649,12 @@ function buildCity(L){
     d.position.set(s*(near?setB:rnd((L.bankX||80)+46,300)), h/2+2, rnd(-260,L.len+520));
     /* r123: مفيش مبنى جوّه المجرى — الحافة الداخلية (مع الكتلة التانية فوقه) برّه خط الضفة */
     { const bankW=(L.bankX||80), need=bankW+4+Math.abs(w)*0.53;
-      if(Math.abs(d.position.x)<need) d.position.x=s*need; }
+      if(!NOCLAMP && Math.abs(d.position.x)<need) d.position.x=s*need;
+      /* r134: نسجّل أضيق خلوص في المجرى — الحافة الداخلية للمبنى مع دوران بسيط */
+      const hx=Math.abs(Math.cos(d.rotation.y))*w/2+Math.abs(Math.sin(d.rotation.y))*dep/2;
+      const inner=Math.abs(d.position.x)-hx;
+      window.__minInner=Math.min(window.__minInner===undefined?1e9:window.__minInner, inner);
+      window.__nBuildings=(window.__nBuildings||0)+1; }
     d.rotation.set(0,rnd(-.25,.25),0);
     /* فجوة = مبنى مش موجود: بنسحب أرقامه زي العادي ونسجّله بمقياس صفر بدل continue،
        عشان تيار العشوائية العام يفضل متطابق مع r121 */
@@ -2572,7 +2578,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r133 · 00:30';
+const BUILD='r134 · 01:00';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

@@ -164,7 +164,8 @@ const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v), lerp=(a,b,t)=>a+(b-a)*t;
 const LAMPW=[];   /* مواقع الكشافات — للفحص المرئي */
 const LAMPREG=/[?&]lampreg=1/.test(location.search);
-const NOCLAMP=/[?&]noclamp=1/.test(location.search);   /* r134: ذراع تحكم لفحص الخلوص — بيشيل ضبط حافة المجرى */  /* ذراع التحكم للفحص: الإيقاع القديم المتساوي */
+const NOCLAMP=/[?&]noclamp=1/.test(location.search);
+const BOATS_OLD=/[?&]boats=old/.test(location.search);   /* r135: ذراع التحكم — توزيع المراكب العشوائي القديم */   /* r134: ذراع تحكم لفحص الخلوص — بيشيل ضبط حافة المجرى */  /* ذراع التحكم للفحص: الإيقاع القديم المتساوي */
 /* r111: عشوائية مفصولة — تيار للديكور وتيار للعب. تغيير الواجهات ميقدرش يحرك مركب. */
 const mkRng=(sd)=>{ let x=(sd>>>0)||1; return ()=>{ x=(Math.imul(x,1664525)+1013904223)>>>0; return x/4294967296; }; };
 const DECO_RNG=mkRng(0x5EED1234);
@@ -1009,8 +1010,33 @@ function buildWorld(L){
   /* أغلبية المراكب بتعدّي النهر من ضفة لضفة — جانبها للسواق ودفّتها في اتجاه سيرها،
      فالشكل يُقرأ من الكاميرا اللي وراك. والباقي ماشي مع النهر: صغير وبطيء وقليل،
      وطبيعي إنه يبان رفيع لأنه بعيد. */
+  /* r135: صفّين مستقيمين — المراكب بتقف في خطين متوازيين مع النهر، مسافات متساوية،
+     وكل صف بيمشي في اتجاه واحد بنفس السرعة فالخط يفضل مستقيم وهو بيتحرك. */
+  const ROWX=Math.round(bank*0.46), ROWGAP=26, ROWSPD=1.6;
   for(let i=0;i<nBoat;i++){
     const mi=Math.floor(r01()*makers.length), o=makers[mi](), s=r01()<.5?-1:1;
+    if(!BOATS_OLD){
+      const row=i%2, k=Math.floor(i/2), sgn=row?1:-1;
+      o.position.set(sgn*ROWX,0,140+k*ROWGAP);
+      o.rotation.y=sgn>0?Math.PI/2:-Math.PI/2;
+      o.userData={ph:rnd(0,TAU),base:o.position.y,spd:ROWSPD,dir:sgn>0?1:-1,axis:'z',dirx:0,kind:mi};
+      o.userData.cr=6;
+      try{ const bb=new THREE.Box3().setFromObject(o);
+        o.userData.cr=Math.max(3.2,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.42);
+      }catch(e){}
+      worldRoot.add(o); boats.push(o);
+      const wk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,20),new THREE.MeshBasicMaterial({map:TX.wake,color:0x1b3a48,transparent:true,opacity:.55,depthWrite:false}));
+      wk.material.opacity=.55;
+      wk.rotation.set(-Math.PI/2,0,0);
+      wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
+      const rr=o.userData.cr*1.7;
+      const shm=new THREE.Mesh(new THREE.PlaneGeometry(rr*2.2,rr*2.2),new THREE.MeshBasicMaterial({map:TX.glow,color:0x160b06,transparent:true,opacity:.5,depthWrite:false,fog:true}));
+      shm.rotation.x=-Math.PI/2; shm.position.set(o.position.x,0.10,o.position.z); shm.renderOrder=4; worldRoot.add(shm); boatSh.push(shm);
+      const rm=o.clone(true);
+      rm.traverse(function(x){ if(x.isMesh){ x.material=Array.isArray(x.material)?x.material.map(darkM):darkM(x.material); x.castShadow=false; x.receiveShadow=false; } });
+      rm.position.y=-o.position.y; rm.scale.y*=-1; rm.renderOrder=3; worldRoot.add(rm); boatRefl.push(rm);
+      continue;
+    }
     const cross=i<nCross;
     if(cross){
       const dirx=r01()<.5?1:-1;
@@ -2578,7 +2604,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r134 · 01:00';
+const BUILD='r135 · 01:20';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

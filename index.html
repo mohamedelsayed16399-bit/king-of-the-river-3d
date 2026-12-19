@@ -474,8 +474,8 @@ function buildSky(){
    و?water=new (الافتراضي) اللمعة جوّه العمود بس. عشان أي A/B يبقى في نفس الـlease ونفس التاب. */
 const WATER_OLD=/[?&]water=old/.test(location.search);
 const WATER_OFF=/[?&]water=off/.test(location.search);   /* r128: ضلع ثالث — المية مش موجودة خالص، عشان نعرف المية بتاخد قد إيه من الـ73 مللي */
-const IRQ=(function(){ const q=new URLSearchParams(location.search).get('ir'); const v=q?parseFloat(q):1.0;
-  return (isFinite(v)&&v>=0.5&&v<=1.0)?v:1.0; })();     /* r128: مقاس الرسم الداخلي — 0.78 مثلًا */
+const IRQ=(function(){ const q=new URLSearchParams(location.search).get('ir'); const v=q?parseFloat(q):0.78;
+  return (isFinite(v)&&v>=0.5&&v<=1.0)?v:0.78; })();     /* r129: مقاس الرسم الداخلي — 0.78 هو الافتراضي (قياس: -30 مللي) */
 function makeWater(){
   const geo=new THREE.PlaneGeometry(1400,40000,1,1);
   const mat=new THREE.ShaderMaterial({
@@ -2529,7 +2529,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r128 · 00:05';
+const BUILD='r129 · 00:20';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

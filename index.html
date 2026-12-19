@@ -546,7 +546,7 @@ function makeWater(){
         float sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
-        col+=vec3(1.0,0.96,0.88)*sunCol*1.62;
+        col+=vec3(1.0,0.96,0.88)*sunCol*2.0;
         float alpha=clamp(mix(0.90,0.52,fres)+ripL*0.11,0.34,0.96);
         gl_FragColor=vec4(col,alpha);
       }
@@ -2415,7 +2415,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r119 · 22:05';
+const BUILD='r120 · 22:10';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

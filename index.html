@@ -464,37 +464,36 @@ function makeWater(){
         vec2 d1=mix(vec2(0.86,0.51),perp,0.78), d2=mix(vec2(-0.42,0.91),perp,0.66);
         vec2 d3=mix(vec2(0.97,-0.24),perp,0.84), d4=mix(vec2(0.15,-0.99),perp,0.58);
         vec2 d5=mix(vec2(-0.78,-0.62),perp,0.40);
-        vec2 pg=p*mix(1.0,0.52,nearR);
+        vec2 pg=p*mix(1.0,0.30,nearR);
         vec2 g=vec2(0.0); float ph;
-        ph=dot(pg,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.55;
-        ph=dot(pg,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.42;
-        ph=dot(pg,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.26;
-        ph=dot(pg,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.16;
-        ph=dot(pg,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.11;
+        ph=dot(pg,d1)*0.52+t*1.10; g+=d1*0.52*cos(ph)*0.62;
+        ph=dot(pg,d2)*0.78+t*1.55; g+=d2*0.78*cos(ph)*0.50;
+        ph=dot(pg,d3)*1.15+t*2.00; g+=d3*1.15*cos(ph)*0.15;
+        ph=dot(pg,d4)*1.70+t*2.60; g+=d4*1.70*cos(ph)*0.06;
+        ph=dot(pg,d5)*2.40+t*3.20; g+=d5*2.40*cos(ph)*0.03;
         N+=vec3(g.x,0.0,g.y)*nearR*0.34*(0.55+0.90*n2.r);
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
         vec3 V=normalize(cam-vW);
-        float fres=pow(1.0-max(dot(N,V),0.0),5.0);
+        N=normalize(mix(vec3(0.0,1.0,0.0),N,0.08+0.92*fade));
+        float ct=max(dot(N,V),0.0);
+        float fres=clamp(pow(1.0-ct,3.2)*1.55,0.0,1.0);
         vec3 R=reflect(-V,N);
-        float elev=clamp(R.y,0.0,1.0);
-        float hh=clamp(elev*1.25,0.0,1.0);
+        float hh=clamp(clamp(R.y,0.0,1.0)*1.25,0.0,1.0);
         vec3 skyRefl=mix(skyc,midc,smoothstep(0.0,0.30,hh));
         skyRefl=mix(skyRefl,topc,smoothstep(0.22,0.92,hh));
         skyRefl+=vec3(1.0,0.62,0.34)*pow(1.0-hh,7.0)*0.18;
-        vec3 col=skyRefl;
-        col*=mix(0.74,1.0,smoothstep(8.0,300.0,d));
-        float ripL=g.x*0.80+g.y*0.80+(n4.r-0.5)*0.30+(n3.g-0.5)*0.16;
-        ripL*=mix(0.30,1.0,fade);
-        col*=1.0+ripL*0.34;
-        col+=skyc*max(0.0,ripL)*0.45*nearR;
-        col-=skyc*max(0.0,-ripL)*0.22*nearR;
-        col*=1.0+fres*0.22;
+        vec3 deepW=skyc*0.09+vec3(0.010,0.016,0.028);
+        vec3 col=mix(deepW,skyRefl,fres);
+        float ripL=g.x*0.80+g.y*0.80+(n4.r-0.5)*0.26+(n3.g-0.5)*0.14;
+        ripL*=mix(0.22,1.0,fade);
+        col*=1.0+ripL*0.38;
+        col+=skyc*max(0.0,ripL)*0.32*fres;
         vec2 sd=normalize(vec2(sun.x,sun.z)+vec2(0.0008,0.0008));
         vec2 dl=vec2(vW.x-cam.x,vW.z-cam.z);
         float along=dot(dl,sd);
         float lat=abs(dot(dl,vec2(-sd.y,sd.x)));
-        float wdt=mix(16.0,95.0,1.0-smoothstep(0.0,650.0,along));
+        float wdt=mix(5.0,90.0,smoothstep(0.0,800.0,along));
         float cmask=exp(-pow(lat/max(wdt,1.0),1.5));
         float wob=sin(along*0.09+t*1.1)*3.0+sin(along*0.037-t*0.6)*6.0;
         float lat2=lat+wob;
@@ -505,10 +504,11 @@ function makeWater(){
         float sunCol=cmask*brk*smoothstep(0.0,22.0,along)*(1.0-smoothstep(900.0,1800.0,along));
         col=mix(col,fogc,smoothstep(120.0,1000.0,d));
         col=mix(col,skyc,smoothstep(480.0,1400.0,d)*0.85);
-        col+=vec3(1.0,0.96,0.88)*sunCol*(1.30-0.55*smoothstep(30.0,420.0,900.0-along));
-        gl_FragColor=vec4(col,1.0);
+        col+=vec3(1.0,0.96,0.88)*sunCol*1.25;
+        float alpha=mix(0.90,0.52,fres);
+        gl_FragColor=vec4(col,alpha);
       }
-`,fog:false});
+`,fog:false,transparent:true});
   const m=new THREE.Mesh(geo,mat); m.rotation.x=-Math.PI/2; m.position.set(0,0,12000); waterMat=mat; return m;
 }
 
@@ -743,7 +743,13 @@ function buildWorld(L){
     wk.rotation.set(-Math.PI/2,0,(cross?Math.PI/2:0)+(Math.random()*0.12-0.06));
     wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
   }
-  worldRoot.add(buildLandmarks(L));
+  const land=buildLandmarks(L); worldRoot.add(land);
+  /* انعكاس الضفة والمباني في المية — نسخة مقلوبة تحت مستوى الماء، والمية شفافة شوية فبتشوفها */
+  const refl=new THREE.Group(); refl.name='refl'; refl.scale.y=-1.0;
+  const mcache=new Map();
+  const darkM=(m)=>{ if(!mcache.has(m)){ const n=m.clone(); n.side=THREE.DoubleSide; if(n.color&&n.color.multiplyScalar) n.color.multiplyScalar(0.40); mcache.set(m,n);} return mcache.get(m); };
+  [banks,city,land].forEach(src=>{ const c=src.clone(true); c.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ o.material=Array.isArray(o.material)?o.material.map(darkM):darkM(o.material); o.castShadow=false; o.receiveShadow=false; } }); refl.add(c); });
+  worldRoot.add(refl);
 }
 
 /* ---------- الطيارة ---------- */
@@ -2179,7 +2185,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r105 · 20:07';
+const BUILD='r106 · 20:47';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

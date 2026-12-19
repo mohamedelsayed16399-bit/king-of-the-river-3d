@@ -627,7 +627,7 @@ function buildCity(L){
   const vM=[], vI=[], vCount=[0,0,0,0];
   VSPEC.forEach(v=>{ const m=new THREE.MeshLambertMaterial({map:photoTex(v.k,v.rx,v.ry),color:0xffffff,emissive:0x2a1d14,emissiveIntensity:0.55,fog:false});
     vM.push(m); vI.push(new THREE.InstancedMesh(box,m,n+2)); });
-  let lastV=-1; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[], sills=[], tanks=[], dishes=[], pars=[], shops=[];
+  let lastV=-1; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[], sills=[], tanks=[], dishes=[], pars=[], shops=[], towers=[];
   /* عشوائية محلية للواجهات: البناء ميستهلكش من تيار العشوائية العام، فبصمة المحاكاة تفضل زي ما هي */
   let cs=555777; const cr=()=>{ cs=(Math.imul(cs,1664525)+1013904223)>>>0; return cs/4294967296; };
   /* r122: تيار تاني للخط السما الجديد — التيار العام (rnd/r01) بيسحب نفس عدد الأرقام زي r121 بالحرف */
@@ -679,6 +679,35 @@ function buildCity(L){
     if(!gap&&cr()<0.80) pars.push({x:d.position.x,z:d.position.z,h:h,w:w,dep:dep,rot:d.rotation.y});
     /* r115: دورين الأرض — واجهة محل بإضاءة دافية */
     if(!gap&&(near||cr()<0.5)) shops.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,s:s});
+    /* r131: الأبراج العريضة كانت كتل سودة — بنسجّل مواقعها لكورنيش فاتح وشبابيك مولّعة */
+    if(!gap && w>30) towers.push({x:d.position.x,z:d.position.z,w:w,dep:dep,h:h,rot:d.rotation.y,s:s});
+  }
+  /* r131: كورنيش فاتح على سقف كل برج عريض + شبابيك مولّعة على الوش النهري — سحب واحد لكل نوع */
+  if(towers.length){
+    const cM=new THREE.InstancedMesh(box,new THREE.MeshLambertMaterial({color:0xb9ac95,emissive:0x2a241c}),towers.length);
+    for(let i=0;i<towers.length;i++){ const t=towers[i];
+      d.position.set(t.x, t.h+0.4, t.z); d.rotation.set(0,t.rot,0);
+      d.scale.set(t.w*1.10, 1.6, t.dep*1.10); d.updateMatrix(); cM.setMatrixAt(i,d.matrix); }
+    cM.instanceMatrix.needsUpdate=true; g.add(cM);
+    const winList=[];
+    for(let i=0;i<towers.length;i++){ const t=towers[i];
+      const rows=Math.max(3,Math.min(9,Math.round(t.h/14))), cols=Math.max(2,Math.min(5,Math.round(t.w/16)));
+      for(let r0=0;r0<rows;r0++) for(let c0=0;c0<cols;c0++){
+        if(cr()<0.30) continue;
+        const yy=6+(t.h-8)*((r0+0.5)/rows);
+        const off=((c0+0.5)/cols-0.5)*t.w*0.72;
+        winList.push({x:t.x - t.s*(t.w/2+0.18), y:yy, z:t.z+off, s:t.s, ax:'x'});
+        /* r131: الوش التاني — الوش اللي اللاعب بيشوفه وهو جاي (ناحية -z) */
+        winList.push({x:t.x+off, y:yy, z:t.z-t.dep/2-0.18, s:t.s, ax:'z'});
+      } }
+    if(winList.length){
+      const wM=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:0xffd9a0}),winList.length);
+      for(let i=0;i<winList.length;i++){ const wv=winList[i];
+        d.position.set(wv.x, wv.y, wv.z); d.rotation.set(0,0,0);
+        if(wv.ax==='x') d.scale.set(0.9,1.5,2.4); else d.scale.set(2.4,1.5,0.9);
+        d.updateMatrix(); wM.setMatrixAt(i,d.matrix); }
+      wM.instanceMatrix.needsUpdate=true; g.add(wM);
+    }
   }
   for(let k=0;k<4;k++){ vI[k].count=vCount[k]; vI[k].instanceMatrix.needsUpdate=true; if(vI[k].instanceColor)vI[k].instanceColor.needsUpdate=true; g.add(vI[k]); }
   /* r116: بروكسي انعكاس — نسخة مبسطة من المدينة (نداء رسم واحد، بدون خامات ولا أثاث)
@@ -2541,7 +2570,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r130 · 00:35';
+const BUILD='r131 · 00:55';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

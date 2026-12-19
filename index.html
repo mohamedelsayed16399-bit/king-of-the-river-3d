@@ -663,12 +663,17 @@ function buildLandmarks(L){
   } else if(L.sky==='luxor'){
     const stone=new THREE.MeshLambertMaterial({color:0xc9b183});
     const NCOL=220, cols=new THREE.InstancedMesh(new THREE.CylinderGeometry(2.6,3.0,20,8),stone,NCOL); const d=new THREE.Object3D();
+    /* r95: تنويع الأعمدة — ارتفاع، إزاحة، وبعضها مكسور */
+    const cp=[];
     for(let i=0;i<NCOL;i++){ const s2=i%2?1:-1;
-      d.position.set(s2*rnd(62,72),10,100+i*((L.len+250)/NCOL)); d.rotation.set(0,0,0); d.scale.set(1,rnd(.9,1.5),1); d.updateMatrix(); cols.setMatrixAt(i,d.matrix); }
+      const sc=(Math.random()<.11)?rnd(.16,.34):rnd(.6,2.15);
+      const z=100+i*((L.len+250)/NCOL)+rnd(-5,5), x=s2*(67+rnd(-3,3));
+      cp.push({s2:s2,sc:sc,z:z,x:x});
+      d.position.set(x,10*sc,z); d.rotation.set(0,0,0); d.scale.set(1,sc,1); d.updateMatrix(); cols.setMatrixAt(i,d.matrix); }
     cols.instanceMatrix.needsUpdate=true; g.add(cols);
     const cap=new THREE.InstancedMesh(new THREE.BoxGeometry(7,1.6,7),stone,NCOL);
-    for(let i=0;i<NCOL;i++){ const s2=i%2?1:-1;
-      d.position.set(s2*rnd(62,72),20,100+i*((L.len+250)/NCOL)); d.rotation.set(0,0,0); d.scale.set(1,1,1); d.updateMatrix(); cap.setMatrixAt(i,d.matrix); }
+    for(let i=0;i<NCOL;i++){ const p=cp[i];
+      d.position.set(p.x,20*p.sc,p.z); d.rotation.set(0,0,0); d.scale.set(1,1,1); d.updateMatrix(); cap.setMatrixAt(i,d.matrix); }
     cap.instanceMatrix.needsUpdate=true; g.add(cap);
     [-1,1].forEach(s2=>{ [480,1500,2500].forEach(z0=>{
       const ob=new THREE.Mesh(new THREE.CylinderGeometry(2.4,3.6,44,4),stone); ob.position.set(s2*66,22,z0); ob.rotation.y=Math.PI/4; g.add(ob);
@@ -2163,7 +2168,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r94 · 17:05';
+const BUILD='r95 · 17:07';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

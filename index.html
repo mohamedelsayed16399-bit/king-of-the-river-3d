@@ -1738,6 +1738,7 @@ function startLevel(i){
     if(scene.fog) scene.fog.color.setHex(wp.fog); }
   FOG.copy(SKY_HOR).lerp(SKY_MID,.35); scene.fog.color.copy(FOG);
   buildWorld(L);
+  G.beat22=false;
   resetPlayer(); G.hover=false; G.boss=null; spawnT=1.6;
   while(EN.length){ const e=EN.pop(); if(e.mesh)scene.remove(e.mesh); if(e.shadow)scene.remove(e.shadow);
     if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); } }
@@ -1983,6 +1984,12 @@ function step(dt){
     if(G.bot&&G.phase==='play')botThink();
     if(G.phase==='play'){
       updatePlayer(dt); updateEnemies(dt); updateBullets(dt); updatePickups(dt); updateRescue(dt); updateHazards(dt); updateSpawner(dt); G.runT+=dt;
+      /* نبضة ٢٢ ثانية: أول مرة اللعبة بتدي حاجة من غير ما تطلبها */
+      if(G.lvl===0&&!G.beat22&&G.runT>=22&&!window.__wpnPin&&G.wpn<3){
+        G.beat22=true; G.wpn=3; updateHUD(true);
+        try{ toast('سلاح ٣ — نار أسرع!',1.9); Snd.pick(); }catch(err){}
+        G.shake=Math.max(G.shake,.45);
+      }
     }
     updateCamera(dt);
   } else if(G.phase==='menu'||G.phase==='intro'||G.phase==='clear'||G.phase==='pause'){
@@ -2095,7 +2102,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r78 · 15:19';
+const BUILD='r79 · 15:26';
 window.BUILD=BUILD;
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 /* ---------- ?perf=1 : الأرقام اللي محمد يقيسها بنفسه على تليفونه ---------- */

@@ -34,7 +34,10 @@ canvas{display:block;width:100%;height:100%}
 #altWrap{position:absolute;left:8px;top:150px;width:34px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
 #altLbl{font-size:8px;color:#cfe6ff;opacity:.85;text-shadow:0 1px 3px #000}
 #altTrack{position:relative;width:7px;height:104px;border-radius:4px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+#altDanger{position:absolute;left:0;right:0;bottom:0;height:13.2%;border-radius:0 0 4px 4px;background:rgba(255,90,70,.42);box-shadow:inset 0 0 6px rgba(255,80,60,.5)}
 #altMark{position:absolute;left:-5px;width:17px;height:3px;border-radius:2px;background:#7fe1ff;box-shadow:0 0 6px #38b6ff;bottom:30%}
+#altMark.low{background:#ff7a5c;box-shadow:0 0 9px #ff5530;height:4px}
+#altVal.low{color:#ffb0a0}
 #altVal{font-size:9px;font-weight:700;color:#dff1ff;text-shadow:0 1px 3px #000}
 #wpn{position:absolute;top:94px;right:10px;display:flex;gap:3px;flex-direction:row-reverse}
 .pip{width:9px;height:5px;border-radius:2px;background:rgba(255,255,255,.16)}
@@ -88,7 +91,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
     <div id="hpTxt">100%</div>
     <div id="wpnLbl">سلاح</div>
     <div id="wpn"></div>
-    <div id="altWrap"><div id="altLbl">ارتفاع</div><div id="altTrack"><div id="altMark"></div></div><div id="altVal">26</div></div>
+    <div id="altWrap"><div id="altLbl">ارتفاع</div><div id="altTrack"><div id="altDanger"></div><div id="altMark"></div></div><div id="altVal">26</div></div>
     <div id="bossWrap"><div id="bossName">—</div><div id="bossOuter"><div id="bossFill"></div></div></div>
     <div class="btns" id="bombBtn"><div class="n" id="bombN">2</div><div>قنبلة</div></div>
     <div id="sysBtns">
@@ -624,6 +627,7 @@ function buildWorld(L){
     worldRoot.add(o); boats.push(o);
     const wk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,20),new THREE.MeshBasicMaterial({map:TX.wake,color:0x1b3a48,transparent:true,opacity:.55,depthWrite:false}));
     wk.material.opacity=.55; wk.rotation.x=-Math.PI/2; wk.rotation.z=Math.random()*0.12-0.06; wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
+
 
   }
   worldRoot.add(buildLandmarks(L));
@@ -1413,12 +1417,12 @@ function initInput(){
   $('pauseBtn').addEventListener('pointerdown',e=>{e.stopPropagation();togglePause();});
   $('muteBtn').addEventListener('pointerdown',e=>{e.stopPropagation();
     Snd.on=!Snd.on; Snd.setOn(Snd.on); $('muteBtn').textContent=Snd.on?'♪':'✕'; store.set('sound',Snd.on); });
-  $('startBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); G.wpn=1; G.score=0; G.bombs=2; G.stats={shots:0,hits:0,dmg:0,kills:0,bombs:0}; showIntro(0); });
+  $('startBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); G.wpn=1; G.hp=G.maxHp; G.score=0; G.bombs=2; G.stats={shots:0,hits:0,dmg:0,kills:0,bombs:0}; showIntro(0); });
   $('soundAskBtn').addEventListener('click',()=>{ Snd.init(); Snd.resume(); $('soundAskBtn').textContent='الصوت شغّال ✓'; });
   $('goBtn').addEventListener('click',()=>{ const i=+$('scrIntro').dataset.lvl||0; hideScreens(); startLevel(i); $('hud').classList.add('on'); });
   $('resumeBtn').addEventListener('click',()=>togglePause());
   $('quitBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
-  $('retryBtn').addEventListener('click',()=>{ hideScreens(); showIntro(G.lvl); });
+  $('retryBtn').addEventListener('click',()=>{ G.hp=G.maxHp; hideScreens(); showIntro(G.lvl); });
   $('homeBtn').addEventListener('click',()=>{ hideScreens(); showStart(); });
 }
 function keySteer(){
@@ -1444,7 +1448,8 @@ function updateHUD(force){
     hudCache.wpn=G.wpn;
   }
   const alt=Math.round(PL.y), apct=Math.max(0,Math.min(100,(PL.y-9)/(62-9)*100));
-  if(force||hudCache.alt!==alt){ $('altVal').textContent=alt; $('altMark').style.bottom=apct+'%'; hudCache.alt=alt; }
+  if(force||hudCache.alt!==alt){ $('altVal').textContent=alt; $('altMark').style.bottom=apct+'%';
+    const low=PL.y<16; $('altMark').classList.toggle('low',low); $('altVal').classList.toggle('low',low); hudCache.alt=alt; }
   if(force||hudCache.bombs!==G.bombs){ $('bombN').textContent=G.bombs; $('bombBtn').classList.toggle('off',G.bombs<=0); hudCache.bombs=G.bombs; }
   const lv=LEVELS[G.lvl]?LEVELS[G.lvl].name:'';
   if(force||hudCache.lvl!==lv){ $('levelName').textContent=lv; hudCache.lvl=lv; }
@@ -1513,6 +1518,7 @@ function step(dt){
   for(let bi=0;bi<boats.length;bi++){
     const b=boats[bi]; const u=b.userData;
     const wk=wakes[bi]; if(wk){ wk.position.set(b.position.x,1.45,b.position.z-u.dir*10.5); }
+
 
     b.position.y=u.base+Math.sin(G.time*1.2+u.ph)*.35;
     b.position.z+=u.spd*u.dir*dt;
@@ -1600,13 +1606,14 @@ function runSim(){
   const out={levels:[],ok:true,total:0};
   const PIN=+(new URLSearchParams(location.search).get('wpn')||0);
   const ONLY=+(new URLSearchParams(location.search).get('lvl')||0);
+  const CARRY=new URLSearchParams(location.search).get('carry')==='1';
   window.__wpnPin=PIN; out.wpnPin=PIN||'carry'; out.only=ONLY||'all';
   G.bot=true;
   const S0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg};
   for(let i=(ONLY?ONLY-1:0);i<(ONLY?ONLY:LEVELS.length);i++){
-    G.hp=G.maxHp; G.wpn=PIN||1; G.stats.dmg=0; G.stats.bombs=G.stats.bombs;
+    if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; G.stats.dmg=0; }
     startLevel(i);
-    G.hp=G.maxHp; G.wpn=PIN||1;
+    if(!CARRY){ G.hp=G.maxHp; G.wpn=PIN||1; }
     const s0={shots:G.stats.shots,hits:G.stats.hits,dmg:G.stats.dmg,bombs:G.stats.bombs,hp:G.hp,wpn:G.wpn};
     let steps=0,bT=0; const max=60*420;
     while((G.phase==='play'||G.phase==='dying')&&steps<max){ if(G.boss&&!bT)bT=steps/60; botThink(); step(1/60); steps++; }
@@ -1630,7 +1637,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r24 · 05:04';
+const BUILD='r25 · 05:13';
 try{ console.log('ملك النهر — '+BUILD); const f=document.createElement('div'); f.id='buildTag'; f.textContent=BUILD; f.style.cssText='position:absolute;bottom:2px;left:6px;font-size:8px;color:#ffffff55;pointer-events:none'; document.body.appendChild(f); }catch(e){}
 window.__api={G,PL,EN,BUL,FX,LEVELS,get boats(){return boats;},get wakes(){return wakes;},get scene(){return scene;},get camera(){return camera;},get worldRoot(){return worldRoot;},startLevel,step,botThink,runSim,showIntro,showStart,showOver,useBomb,
   demo(level){ hideScreens(); $('hud').classList.add('on'); startLevel(level); G.bot=true; },

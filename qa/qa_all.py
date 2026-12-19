@@ -59,25 +59,10 @@ console.log(typeof out==='string'?out:JSON.stringify(out));
 ws.close(); process.exit(r.result&&r.result.exceptionDetails?2:0);
 """
 
-LADDER = r"""
-window.__ladder=function(seed,N){ var A=window.__api,G=A.G,PL=A.PL;
-  var rnd0=Math.random, st=(seed>>>0)||1;
-  Math.random=function(){ st=(Math.imul(st,1664525)+1013904223)>>>0; return st/4294967296; };
-  try{ G.score=0; G.wpn=1; G.hp=G.maxHp; G.bombs=2;
-    A.startLevel(0); G.bot=true;
-    A.EN.length=0; A.boats.length=0; A.RESCUE.length=0; G.hazZ=[]; G.time=0; G.runT=0;
-    st=(seed>>>0)||1;
-    var tr=[],i=0;
-    while((G.phase==='play'||G.phase==='dying')&&i<N){ A.botThink(); A.step(1/60); i++;
-      if(i%20===0) tr.push(PL.x.toFixed(3)+','+PL.y.toFixed(3)+','+PL.z.toFixed(3)+','+G.hp.toFixed(2)+','+G.score+','+A.EN.length); }
-    var str=tr.join('|')+'#'+i+'#'+G.phase, h=2166136261;
-    for(var k=0;k<str.length;k++){ h^=str.charCodeAt(k); h=Math.imul(h,16777619)>>>0; }
-    return {hash:h>>>0,steps:i,phase:G.phase};
-  } finally { Math.random=rnd0; } };
-"""
+LADDER = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim_ladder.js"), encoding="utf-8").read()  # r133: تعريف واحد للسلّم — نسخة inline كانت بتقيس البصمة القديمة
 
 # البصمة اللي اتسجلت على r108 — الفيزياء ماتلمستش في r109
-GOLDEN = {"hash": 3027108298, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r110 / c73a382+r110"}
+GOLDEN = {"hash": 2498803255, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r133 — البوابة اتصلحت: نداء تسخين + قياس التاني. decor change leaves it unchanged, PL.speed 56->58 changes it (qa/ladder_gate_test.py)"}
 
 TMP = tempfile.mkdtemp(prefix="qa_river")
 PF = os.path.join(TMP, "probe.mjs")

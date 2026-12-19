@@ -1966,13 +1966,13 @@ function useBomb(){
   updateHUD(true);
 }
 function updateCamera(dt){
-  const tx=PL.x*.80, ty=PL.y+11.5, tz=PL.z-27.5;
+  const tx=PL.x*.80, ty=PL.y+15, tz=PL.z-38;
   const k=1-Math.pow(.0012,dt);
   camPos.x=lerp(camPos.x,tx,Math.min(1,k*2.6)); camPos.y=lerp(camPos.y,ty,k*1.2); camPos.z=lerp(camPos.z,tz,1-Math.pow(.00003,dt));
   camera.position.set(camPos.x,camPos.y,camPos.z);
   if(G.shake>0.001){ camera.position.x+=rnd(-1,1)*G.shake*1.3; camera.position.y+=rnd(-1,1)*G.shake*1.3; G.shake*=Math.pow(.02,dt); }
   camera.up.set(Math.sin(PL.roll*.42),Math.cos(PL.roll*.42),0);
-  camera.lookAt(PL.x*.97,PL.y+1.2,PL.z+56);
+  camera.lookAt(PL.x*.97,PL.y+1.2,PL.z+70);
   const fov=70+Math.min(8,PL.speed*.06); if(Math.abs(camera.fov-fov)>.2){ camera.fov=lerp(camera.fov,fov,1-Math.pow(.1,dt)); camera.updateProjectionMatrix(); }
 }
 
@@ -2415,7 +2415,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r120 · 22:10';
+const BUILD='r121 · 22:14';
 window.BUILD=BUILD;
 /* ?perf=1 — عدّاد fps على الشاشة، للموبايل الحقيقي. مش الافتراضي. */
 if(/[?&]perf=1/.test(location.search)){ try{

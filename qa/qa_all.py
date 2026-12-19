@@ -64,7 +64,9 @@ window.__ladder=function(seed,N){ var A=window.__api,G=A.G,PL=A.PL;
   var rnd0=Math.random, st=(seed>>>0)||1;
   Math.random=function(){ st=(Math.imul(st,1664525)+1013904223)>>>0; return st/4294967296; };
   try{ G.score=0; G.wpn=1; G.hp=G.maxHp; G.bombs=2;
-    A.startLevel(0); G.bot=true; st=(seed>>>0)||1;
+    A.startLevel(0); G.bot=true;
+    A.EN.length=0; A.boats.length=0; A.RESCUE.length=0; G.hazZ=[]; G.time=0; G.runT=0;
+    st=(seed>>>0)||1;
     var tr=[],i=0;
     while((G.phase==='play'||G.phase==='dying')&&i<N){ A.botThink(); A.step(1/60); i++;
       if(i%20===0) tr.push(PL.x.toFixed(3)+','+PL.y.toFixed(3)+','+PL.z.toFixed(3)+','+G.hp.toFixed(2)+','+G.score+','+A.EN.length); }
@@ -75,7 +77,7 @@ window.__ladder=function(seed,N){ var A=window.__api,G=A.G,PL=A.PL;
 """
 
 # البصمة اللي اتسجلت على r108 — الفيزياء ماتلمستش في r109
-GOLDEN = {"hash": 4212691118, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r108 / bbee443"}
+GOLDEN = {"hash": 3027108298, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r110 / c73a382+r110"}
 
 TMP = tempfile.mkdtemp(prefix="qa_river")
 PF = os.path.join(TMP, "probe.mjs")

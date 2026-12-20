@@ -25,7 +25,9 @@ check("BUILD stamp present", bool(m), m.group(1) if m else "")
 check("page size under 400 KB", len(html.encode()) < 400_000, "%d bytes" % len(html.encode()))
 check("three.min.js referenced", "three.min.js" in html)
 check("shadow map enabled", "shadowMap.enabled" in html)
-check("PCFSoft shadows", "PCFSoftShadowMap" in html)
+# r136: الظل بقى Basic ٥١٢ افتراضيًا (المقيس: صفر بكسل فرق)، و?sh=soft بيرجّع PCFSoft.
+# البوابة بتتأكد إن الاتنين موجودين — مش إن نوع واحد بالاسم القديم.
+check("shadow arms present (basic + soft)", "BasicShadowMap" in html and "PCFSoftShadowMap" in html)
 check("hemisphere light", "HemisphereLight" in html)
 check("brick texture embedded", "data:image/jpeg;base64," in html)
 # ---- معيار الجودة (r109) ----

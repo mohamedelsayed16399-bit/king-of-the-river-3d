@@ -9,9 +9,9 @@
 import json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MASTER = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'water132.html')
+MASTER = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'index.html')
 LADDER = os.path.join(ROOT, 'qa', 'sim_ladder.js')
-LADRUN = os.path.join(ROOT, 'ladrun.sh')
+LADRUN = os.path.join(ROOT, 'qa', 'ladrun.sh')
 SEED, STEPS = 12345, 3600
 
 
@@ -21,7 +21,7 @@ def hash_of(path, tag):
         src = f.read()
     with open(expr, 'w', encoding='utf-8') as f:
         f.write(src + '\nJSON.stringify(window.__ladder(%d,%d))\n' % (SEED, STEPS))
-    out = subprocess.run([LADRUN, '--url', 'file://' + os.path.abspath(path), '--exprfile', expr],
+    out = subprocess.run(['bash', LADRUN, '--url', 'file://' + os.path.abspath(path), '--exprfile', expr],
                          capture_output=True, text=True, cwd=ROOT).stdout.strip().splitlines()
     for line in reversed(out):
         line = line.strip()
@@ -62,7 +62,7 @@ def twice_in_one_page(path):
     with open(expr, 'w', encoding='utf-8') as f:
         f.write(src + '\nJSON.stringify([window.__ladder(%d,%d).hash, window.__ladder(%d,%d).hash])\n'
                 % (SEED, STEPS, SEED, STEPS))
-    out = subprocess.run([LADRUN, '--url', 'file://' + os.path.abspath(path), '--exprfile', expr],
+    out = subprocess.run(['bash', LADRUN, '--url', 'file://' + os.path.abspath(path), '--exprfile', expr],
                          capture_output=True, text=True, cwd=ROOT).stdout.strip().splitlines()
     for line in reversed(out):
         line = line.strip()

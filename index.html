@@ -47,13 +47,15 @@ canvas{display:block;width:100%;height:100%}
 #bossName{font-size:11px;color:#ffb4a8;text-align:center;margin-bottom:3px;text-shadow:0 1px 4px #000}
 #bossOuter{height:10px;border-radius:6px;background:rgba(30,4,4,.8);border:1px solid rgba(255,120,100,.4);overflow:hidden}
 #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b3b,#ff8f3b);transition:width .15s linear}
-.btns{position:absolute;bottom:14px;display:flex;gap:10px;pointer-events:auto}
-#bombBtn{left:12px;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,190,90,.35),rgba(120,40,10,.55));border:2px solid rgba(255,190,90,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#ffe1a8;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+/* r139: every button clear of Android gesture zones - 48px from bottom, 24 from sides, 44x44 touch */
+:root{--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+.btns{position:absolute;bottom:calc(48px + var(--sab));display:flex;gap:10px;pointer-events:auto}
+#bombBtn{left:calc(32px + var(--sal));width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,190,90,.35),rgba(120,40,10,.55));border:2px solid rgba(255,190,90,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#ffe1a8;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 #bombBtn .n{font-size:19px;line-height:1}
 #bombBtn.off{opacity:.35}
 #bombBtn:active{transform:scale(.94)}
-#sysBtns{position:absolute;right:12px;bottom:16px;display:flex;gap:8px}
-.sq{width:40px;height:40px;border-radius:11px;background:rgba(6,16,28,.7);border:1px solid rgba(120,190,255,.25);display:flex;align-items:center;justify-content:center;font-size:15px;color:#cfe6ff;pointer-events:auto}
+#sysBtns{position:absolute;right:calc(32px + var(--sar));bottom:calc(48px + var(--sab));display:flex;gap:8px}
+.sq{width:44px;height:44px;border-radius:11px;background:rgba(6,16,28,.7);border:1px solid rgba(120,190,255,.25);display:flex;align-items:center;justify-content:center;font-size:15px;color:#cfe6ff;pointer-events:auto}
 .sq:active{transform:scale(.93)}
 .sq svg{display:block}
 #muteBtn .x,#pauseBtn .pl{display:none}
@@ -158,7 +160,9 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
   </div>
   <div id="loadNote">ملك النهر · مجاني بدون حساب</div>
 </div></div>
-<script src="three.min.js"></script>
+<!-- r139: build-stamped script URL - GitHub serves max-age=600 on every file, so an
+     unversioned three.min.js can pair a new index.html with an old three for 10 minutes. -->
+<script src="three.min.js?v=r139-10-45"></script>
 <script>
 'use strict';
 const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
@@ -1740,7 +1744,7 @@ function updateRescue(dt){
 }
 
 /* ---------- اللاعب ---------- */
-const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,kickT:9,
+const G={phase:'menu',lvl:0,score:0,hp:100,maxHp:100,wpn:1,bombs:2,shield:0,combo:0,comboT:0,kickT:9,lastIn:0,
   time:0,runT:0,shake:0,best:0,dmgFlash:0,stats:{shots:0,hits:0,dmg:0,kills:0,bombs:0,rescues:0,boatHits:0},
   boss:null,bossWarn:0,hover:false,over:false,boatCd:0,hazZ:[],hazDone:0,wagT:9,sumT:0};
 const PL={x:0,y:26,z:0,vx:0,vy:0,roll:0,pitch:0,speed:56,mesh:null,inv:0,fireT:0,tx:0,ty:0,alive:true};
@@ -1852,9 +1856,16 @@ function killPlayer(){
   if(!SIM) setTimeout(()=>showOver(false),1100);
   try{ boom(PL.x,PL.y,PL.z,2.6,true); Snd.boom(true); Snd.engine(0,false); }catch(err){}
 }
+/* r139 (د): المضاعف بيسقط لـx1 لو اللاعب مش لامس الشاشة. النار تفضل أوتوماتيك،
+   والكتابة على الشاشة بتقول الحقيقة: السلسلة بتختفي لما تبقى x1. */
+const IDLE_MULT_SEC=4;
+function multNow(){
+  const idle=(performance.now()-(G.lastIn||0))/1000;
+  return idle>IDLE_MULT_SEC ? 1 : 1+Math.floor(G.combo/4)*0.25;
+}
 function addScore(n){
   G.combo=Math.min(20,G.combo+1); G.comboT=2.6;
-  const mult=1+Math.floor(G.combo/4)*0.25;
+  const mult=multNow();
   G.score+=Math.round(n*mult);
 }
 
@@ -2393,21 +2404,37 @@ function levelClear(){
   try{ Snd.levelUp(); toast('المرحلة خلصت! +'+bonus,2.4); }catch(err){}
 }
 
+/* r139: button-rect registry - readable from the console, no guessing */
+function updateBtnReg(){
+  const b={};
+  for(const id of ['bombBtn','muteBtn','pauseBtn']){
+    const el=$(id); if(!el) continue;
+    const r=el.getBoundingClientRect();
+    b[id]={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),
+           fromLeft:Math.round(r.left),fromRight:Math.round(innerWidth-r.right),fromBottom:Math.round(innerHeight-r.bottom)};
+  }
+  window.BTN_REG={vw:innerWidth,vh:innerHeight,minBottom:48,minSide:32,minTouch:44,buttons:b,at:Date.now()};
+  return window.BTN_REG;
+}
+
 /* ---------- التحكم ---------- */
 const INPUT={steer:{x:0,y:0},sx:0,sy:0,active:false,keys:{}};
 function initInput(){
+  addEventListener('resize',()=>{try{updateBtnReg();}catch(e){}});
+  addEventListener('orientationchange',()=>{try{updateBtnReg();}catch(e){}});
   const st=$('stage');
   const R=()=>Math.min(GL.w,GL.h)*0.20;
   const down=e=>{
     Snd.init(); Snd.resume();
     if(G.phase!=='play')return;
-    INPUT.active=true; INPUT.sx=e.clientX; INPUT.sy=e.clientY;
+    INPUT.active=true; INPUT.sx=e.clientX; INPUT.sy=e.clientY; G.lastIn=performance.now();
   };
   const move=e=>{
     if(!INPUT.active||G.phase!=='play')return;
     const r=R();
     /* r103: كان سالب — والقياس على اللايف قال إن السحب لليمين بيحرّك الطيارة شمال.
        المشهد ملفوف 180°، فـPL.x الموجب = شمال على الشاشة. السحب لليمين بقى موجب. */
+    G.lastIn=performance.now();
     INPUT.steer.x=clamp((e.clientX-INPUT.sx)/r,-1,1);
     INPUT.steer.y=clamp(-(e.clientY-INPUT.sy)/r,-1,1);
   };
@@ -2417,7 +2444,7 @@ function initInput(){
   window.addEventListener('pointerup',up);
   window.addEventListener('pointercancel',up);
   window.addEventListener('keydown',e=>{
-    INPUT.keys[e.key.toLowerCase()]=true;
+    INPUT.keys[e.key.toLowerCase()]=true; G.lastIn=performance.now();
     if(e.key===' '){ useBomb(); e.preventDefault(); }
     if(e.key==='Escape') togglePause();
     Snd.init();
@@ -2484,7 +2511,8 @@ function updateHUD(force){
   if(force||hudCache.bombs!==G.bombs){ $('bombN').textContent=G.bombs; $('bombBtn').classList.toggle('off',G.bombs<=0); hudCache.bombs=G.bombs; }
   const lv=LEVELS[G.lvl]?LEVELS[G.lvl].name:'';
   if(force||hudCache.lvl!==lv){ $('levelName').textContent=lv; hudCache.lvl=lv; }
-  const cb=G.combo>=2?('سلسلة '+ISL('×'+(1+Math.floor(G.combo/4)*0.25).toFixed(2))):'';
+  const _m=multNow();
+  const cb=(G.combo>=2&&_m>1)?('سلسلة '+ISL('×'+_m.toFixed(2))):'';
   if(force||hudCache.cb!==cb){ $('combo').textContent=cb; hudCache.cb=cb; }
   if(G.boss){ const p=Math.max(0,G.boss.hp/G.boss.maxHp*100); $('bossFill').style.width=p+'%'; }
   /* شريط التقدّم: اللاعب لازم يحس إنه رايح لحاجة، مش بيطير في نهر مالوش آخر */
@@ -2692,7 +2720,7 @@ function boot(){
   buildWorld(LEVELS[0]);
   G.best=store.get('best',0);
   const s=store.get('sound',true); Snd.on=s; $('muteBtn').classList.toggle('off',!s);
-  initInput(); showStart();
+  initInput(); try{updateBtnReg();}catch(e){} showStart();
   if(!SIM) requestAnimationFrame(loop);
 }
 
@@ -2759,7 +2787,14 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r138 · 10:30';
+const BUILD='r139 · 10:45';
+const BSLUG=BUILD.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+try{
+  const tag=document.querySelector('script[src^="three.min.js"]');
+  const v=tag?new URL(tag.src,location.href).searchParams.get('v'):null;
+  window.BUILD_MISMATCH=(v!==BSLUG);
+  if(window.BUILD_MISMATCH) console.error('BUILD MISMATCH: three.min.js?v='+v+' but build slug is '+BSLUG);
+}catch(e){}
 window.BUILD=BUILD;
 /* ---------- لوحة الأداء (r136) ----------
    كانت بتطبع fps · p10 · ms بس، ومن غير URL مفيش طريقة تفتحها على التليفون.

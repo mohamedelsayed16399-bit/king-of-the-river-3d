@@ -72,6 +72,7 @@ canvas{display:block;width:100%;height:100%}
 #toast.on{opacity:1;transform:scale(1)}
 #toast.top{top:calc(152px + var(--sat))}
 #toast span{display:inline-block;padding:5px 15px;border-radius:999px;background:rgba(12,5,2,.66);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#hud.bossOn #hint{top:calc(186px + var(--sat))}
 #hint{position:absolute;top:calc(126px + var(--sat));left:0;right:0;text-align:center;font-size:14px;font-weight:700;color:#fff2d8;opacity:0;transition:opacity .5s;pointer-events:none;z-index:4}
 #hint.on{opacity:1}
 #hint div{display:inline-block;padding:9px 17px;border-radius:14px;background:rgba(10,6,3,.62);line-height:1.75;box-shadow:0 6px 18px rgba(0,0,0,.42)}
@@ -2143,7 +2144,10 @@ function spawnBoss(opt){
     if(m.shadow){scene.remove(m.shadow);m.shadow=null;} if(m.mesh)scene.remove(m.mesh); EN.splice(i,1); }
   EN.push(e); G.boss=e; G.hover=true; if(window.__shadowDirty) window.__shadowDirty();
   $('bossWrap').classList.add('on'); $('bossName').textContent=L.boss.name;
-  G.bossWarn=2.4; toast('الزعيم جاي!',1.8,true); Snd.warn(); teach('boss','الزعيم جاي — خليك بتتحرك',2.6); return e;
+  /* r138: كان بيطلع تحذيرين فوق بعض (توست + تعليم) فوق شريط الزعيم، فاسم الشريط مش بيتقرا.
+     بقى تحذير واحد، والتعليم بيقعد تحت الشريط. */
+  G.bossWarn=2.4; Snd.warn(); teach('boss','الزعيم جاي — خليك بتتحرك',2.6);
+  document.getElementById('hud').classList.add('bossOn'); return e;
 }
 function bossFire(e,pattern){
   const spd=104+G.lvl*8;
@@ -2197,7 +2201,7 @@ function bossDeath(e){
   if(e.cue){ scene.remove(e.cue.glow); scene.remove(e.cue.ring); scene.remove(e.cue.line); }
   G.phase='dying'; G.deathT=2.6; G.deathP={x:e.x,y:e.y,z:e.z};
   addScore(1200+G.lvl*400); floatText('+'+(1200+G.lvl*400),e.x,e.y+22,e.z,0xffd166);
-  $('bossWrap').classList.remove('on');
+  $('bossWrap').classList.remove('on'); document.getElementById('hud').classList.remove('bossOn');
   /* موت الزعيم لازم يبقى على قد القتال: سلسلة على طول البدن
      بدل فوّارة واحدة على بعد 235 وحدة */
   const bx=e.x,by=e.y,bz=e.z,span=64,mesh=e.mesh;
@@ -2755,7 +2759,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r136 · 03:10';
+const BUILD='r138 · 10:30';
 window.BUILD=BUILD;
 /* ---------- لوحة الأداء (r136) ----------
    كانت بتطبع fps · p10 · ms بس، ومن غير URL مفيش طريقة تفتحها على التليفون.

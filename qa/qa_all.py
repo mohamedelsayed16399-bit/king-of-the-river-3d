@@ -62,7 +62,7 @@ ws.close(); process.exit(r.result&&r.result.exceptionDetails?2:0);
 LADDER = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim_ladder.js"), encoding="utf-8").read()  # r133: تعريف واحد للسلّم — نسخة inline كانت بتقيس البصمة القديمة
 
 # البصمة اللي اتسجلت على r108 — الفيزياء ماتلمستش في r109
-GOLDEN = {"hash": 2498803255, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r133 — البوابة اتصلحت: نداء تسخين + قياس التاني. decor change leaves it unchanged, PL.speed 56->58 changes it (qa/ladder_gate_test.py)"}
+GOLDEN = {"hash": 3291419781, "steps": 3600, "phase": "play", "seed": 12345, "recorded_on": "r139 - re-baselined: the score multiplier now decays to x1 after 4s without input (option د), so sim points changed. previous golden 2498803255 (r133-r138). decor change leaves it unchanged, PL.speed 56->58 changes it (qa/ladder_gate_test.py)"}
 
 TMP = tempfile.mkdtemp(prefix="qa_river")
 PF = os.path.join(TMP, "probe.mjs")

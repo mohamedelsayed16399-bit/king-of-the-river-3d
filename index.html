@@ -384,14 +384,16 @@ function buildTex(){
 /* ---------- المشهد ---------- */
 const GL={w:360,h:800,pr:1};
 let renderer,scene,camera,skyMesh,sunSprite,waterMat,cloudGroup;
-const SUN=new THREE.Vector3(-0.15,0.235,0.96).normalize();   // الشمس قدّام شمال، واطية
+const SUN=new THREE.Vector3(-0.15,0.155,0.96).normalize();   // الشمس قدّام شمال، واطية
 /* ميّة النيل بلون المشهد: القاهرة ميّة باردة تحت عمارة، الأقصر دافية، أسوان فاتحة ونقية */
 const WATERP={
   cairo:{deep:0x05161f, shal:0x0d3f57, fog:0x9c6a52, tint:0x7f93ad},
   luxor:{deep:0x1d6474, shal:0x46b8b2, fog:0xd99668, tint:0xffd9a8},
   aswan:{deep:0x389faa, shal:0x86e0d4, fog:0xf0b880, tint:0xd8fff4}
 };
-const SKY_TOP=new THREE.Color(0x18324f), SKY_HOR=new THREE.Color(0xff9d5c), SKY_MID=new THREE.Color(0xb8607a), FOG=new THREE.Color(0xc08060);
+/* r137: السما كانت قيمة واحدة. قمة أغمق ووسط بنفسجي عشان الكادر يبقى له مدى من السطح للسما.
+   المية بتقرا نفس التلات ألوان، فالفرق بيتقاس في نفس الكادر. */
+const SKY_TOP=new THREE.Color(0x101f3c), SKY_HOR=new THREE.Color(0xff9d5c), SKY_MID=new THREE.Color(0x7d3f63), FOG=new THREE.Color(0xc08060);
 const worldRoot=new THREE.Group();
 
 function initGL(){
@@ -424,7 +426,9 @@ function initGL(){
      بقت بتترسم عند تحميل المرحلة وبس + لما الزعيم يظهر. */
   renderer.shadowMap.autoUpdate=false;
   window.__shadowDirty=function(){ renderer.shadowMap.needsUpdate=true; };
-  scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),190,1240);
+  /* r137: أرضية الطيران clamp(PL.y,9,62) — مفيش شريط عالي ممكن يتحط من غير ما يدخل الممر،
+   فالباند بتتعمل بالضباب: المدى اتوسّع عشان المدينة البعيدة تفضل قاتمة وتقرأ كسلويت. */
+scene=new THREE.Scene(); scene.fog=new THREE.Fog(FOG.getHex(),190,1240);
   scene.add(worldRoot);
   camera=new THREE.PerspectiveCamera(70,GL.w/GL.h,1,1600);
   camera.position.set(0,30,-12);
@@ -475,13 +479,13 @@ function buildSky(){
           c+=vec3(1.0,0.90,0.72)*(s128*s128*s128*s32*s4)*0.62;
           c+=vec3(1.0,0.93,0.80)*(s128*s16*s4*s2)*0.34;
           c+=vec3(1.0,0.80,0.52)*(s64*s4*s2)*0.30;
-          c+=vec3(1.0,0.66,0.38)*(s8*s2*s)*0.20;
-          c+=vec3(1.0,0.55,0.30)*pow(s,3.2)*0.075;
+          c+=vec3(1.0,0.66,0.38)*(s8*s2*s)*0.15;
+          c+=vec3(1.0,0.55,0.30)*pow(s,6.0)*0.040;
         }`}
         gl_FragColor=vec4(c,1.0); }`});
   skyMesh=new THREE.Mesh(geo,mat); skyMesh.frustumCulled=false; scene.add(skyMesh);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xffd9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.42}));
-  sp.scale.set(150,150,1); sp.material.opacity=.22; sp.position.copy(SUN).multiplyScalar(900); scene.add(sp); sunSprite=sp;
+  sp.scale.set(86,86,1); sp.material.opacity=.14; sp.position.copy(SUN).multiplyScalar(900); scene.add(sp); sunSprite=sp;
   cloudGroup=new THREE.Group(); scene.add(cloudGroup);
   for(let i=0;i<14;i++){
     const c=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.cloud,color:0xffc9a8,transparent:true,depthWrite:false,fog:false,opacity:rnd(.10,.22)}));
@@ -542,7 +546,7 @@ function makeWater(){
         ph=dot(pg,d4)*1.12+t*2.20; g+=d4*1.12*cos(ph)*0.07*aaF(ph);
         ph=dot(pg,d5)*1.75+t*2.80; g+=d5*1.75*cos(ph)*0.04*aaF(ph);
         vec2 d6=normalize(vec2(0.34,0.94));
-        ph=dot(p,d6)*5.8+t*4.2; g+=d6*5.8*cos(ph)*0.11*nearR*aaF(ph);
+        ph=dot(p,d6)*5.8+t*4.2; g+=d6*5.8*cos(ph)*0.05*nearR*aaF(ph);
         N+=vec3(g.x,0.0,g.y)*nearR*0.34*(0.55+0.90*n2.r)*ampF;
         N=normalize(N);
         N=normalize(mix(vec3(0.0,1.0,0.0),N,0.35+0.65*fade));
@@ -555,7 +559,7 @@ function makeWater(){
         vec3 skyRefl=mix(skyc,midc,smoothstep(0.0,0.30,hh));
         skyRefl=mix(skyRefl,topc,smoothstep(0.22,0.92,hh));
         skyRefl+=vec3(1.0,0.62,0.34)*pow(1.0-hh,7.0)*0.18;
-        vec3 deepW=skyc*0.09+vec3(0.010,0.016,0.028);
+        vec3 deepW=skyc*0.26+vec3(0.020,0.022,0.030);
         vec3 col=mix(deepW,skyRefl,fres);
         float ripL=g.x*0.80+g.y*0.80+(n4.r-0.5)*0.26+(n3.g-0.5)*0.14;
         ripL*=mix(0.22,1.0,fade)*ampF;
@@ -608,7 +612,8 @@ function matBox(w,h,d,color,opts){ return new THREE.MeshLambertMaterial(Object.a
 
 function buildBanks(L){
   const g=new THREE.Group();
-  const bankMat=matBox(0,0,0,0x2f3d2c), sandMat=matBox(0,0,0,0x6a5a3f), roadMat=matBox(0,0,0,0x191f27);
+  /* r137: سطح الضفة كان أسود تقريبًا — نفس علاج المية القريبة. */
+  const bankMat=matBox(0,0,0,0x4c4a3c), sandMat=matBox(0,0,0,0x7d6a4c), roadMat=matBox(0,0,0,0x2e2d2e);
   [-1,1].forEach(s=>{
     const bank=new THREE.Mesh(new THREE.BoxGeometry(360,10,9000),bankMat);
     bank.position.set(s*250,-4.2,4500); g.add(bank);
@@ -640,6 +645,7 @@ function buildCity(L){
   let lastV=-1; const d=new THREE.Object3D(), col=new THREE.Color(); const roofs=[], bals=[], sills=[], tanks=[], dishes=[], pars=[], shops=[], towers=[];
   /* عشوائية محلية للواجهات: البناء ميستهلكش من تيار العشوائية العام، فبصمة المحاكاة تفضل زي ما هي */
   let cs=555777; const cr=()=>{ cs=(Math.imul(cs,1664525)+1013904223)>>>0; return cs/4294967296; };
+  const FARC=new THREE.Color(0x3b4250);
   /* r122: تيار تاني للخط السما الجديد — التيار العام (rnd/r01) بيسحب نفس عدد الأرقام زي r121 بالحرف */
   let cs2=777001; const cr2=()=>{ cs2=(Math.imul(cs2,1664525)+1013904223)>>>0; return cs2/4294967296; };
   const rr=(a,b)=>a+(b-a)*cr2();
@@ -651,11 +657,17 @@ function buildCity(L){
     w=wide?rr(32,74):rr(9,21); dep=wide?rr(24,54):rr(10,23);
     /* r92: ارتفاعات متفاوتة — خط السما مش خط واحد. الـmultiplier بصري بس، مفيش أثر على السيم */
     let h=near?rnd(26,74)*(L.tall?1.2:1):rnd(16,70)*(L.tall?1.4:1);
+    /* r137: الضفة مش حيطة أبراج. الشريط اللي على النهر بيبقى منخفض وكثيف، والأبراج
+       القليلة اللي بتعلّى فوقه هي اللي بتقرأ. الأرقام بتتاخد زي ما هي والبُعد بيتغيّر بعدها،
+       عشان تيار العشوائية العام (واللي السلّم بيتقاس بيه) ما يتلمسش. */
+    h=6+h*0.20;
+    if(cr()<0.055) h*=rr(2.6,4.2);
     h*=rnd(.5,1.95)*(r01()<.13?rnd(1.5,2.3):1);
     if(cr()<0.07){ h*=rr(2.2,3.4); w*=rr(1.5,2.4); dep*=rr(1.2,1.8); }   /* أبراج عالية بعرض كافي — مش أعمدة */
-    const setB=(L.bankX||80)+(cr()<0.34?rr(46,150):rr(0,26));   /* بعض المباني متأخرة عن خط النهر */
+    const setB=(L.bankX||80)+rr(16,72)+(cr()<0.30?rr(40,140):0);   /* r137: الشريط بيتأخّر عن الشط */
     rnd(L.bankX||80,(L.bankX||80)+40);                 /* سحب r121 للصف القريب — محفوظ عشان التيار */
-    d.position.set(s*(near?setB:rnd((L.bankX||80)+46,300)), h/2+2, rnd(-260,L.len+520));
+    { const zr=rnd(-260,L.len+520);
+      d.position.set(s*(near?setB:rnd((L.bankX||80)+46,300)), h/2+2, zr+(zr+260)*0.26); }
     /* r123: مفيش مبنى جوّه المجرى — الحافة الداخلية (مع الكتلة التانية فوقه) برّه خط الضفة */
     { const bankW=(L.bankX||80), need=bankW+4+Math.abs(w)*0.53;
       if(!NOCLAMP && Math.abs(d.position.x)<need) d.position.x=s*need;
@@ -677,7 +689,10 @@ function buildCity(L){
     const farB=Math.min(1,Math.max(0,(d.position.z-PL.z)/620))*0.75+Math.min(1,Math.max(0,(Math.abs(d.position.x)-(L.bankX||80))/180))*0.25;
     let IM=vI[v], k=vCount[v];
     if(IM&&k<IM.count){ IM.setMatrixAt(k,d.matrix);
-      col.setHSL(rnd(.02,.12),rnd(.04,.24),rnd(.56,.94)-farB*0.34); IM.setColorAt(k,col); vCount[v]=k+1; }
+      col.setHSL(rnd(.02,.12),rnd(.04,.24),rnd(.56,.94)-farB*0.34);
+      { const farZ=Math.min(1,Math.max(0,(d.position.z-400)/700));
+        if(farZ>0){ col.lerp(FARC, farZ*0.55); col.multiplyScalar(1-farZ*0.30); } }
+      IM.setColorAt(k,col); vCount[v]=k+1; }
     /* r115: كتلة تانية أصغر فوق البرج — بيمنع قراءة «صندوق» */
     if(!gap&&cr()<0.46){
       const w2=w*(0.45+cr()*0.30), d2=dep*(0.45+cr()*0.30), h2=h*(0.22+cr()*0.38);
@@ -696,6 +711,41 @@ function buildCity(L){
     if(!gap&&(near||cr()<0.5)) shops.push({x:d.position.x,z:d.position.z,w:w,dep:dep,rot:d.rotation.y,s:s});
     /* r131: الأبراج العريضة كانت كتل سودة — بنسجّل مواقعها لكورنيش فاتح وشبابيك مولّعة */
     if(!gap && w>30) towers.push({x:d.position.x,z:d.position.z,w:w,dep:dep,h:h,rot:d.rotation.y,s:s});
+  }
+  /* r137: مآذن وقبة فوق الشريط المنخفض — الشكل اللي بيقول القاهرة من النهر. */
+  { const MN=Math.max(8,Math.round((L.len||1400)/150));
+    const shaftG=new THREE.CylinderGeometry(1.1,1.35,1,7);
+    const galG=new THREE.CylinderGeometry(1.9,1.9,0.14,7);
+    const domeG=new THREE.SphereGeometry(1,8,5,0,Math.PI*2,0,Math.PI*0.55);
+    const shaftM=new THREE.MeshLambertMaterial({color:0xe6d9bd,emissive:0x2a2016,emissiveIntensity:0.5,fog:true});
+    const domeM=new THREE.MeshLambertMaterial({color:0x7fa892,emissive:0x1a2a22,emissiveIntensity:0.6,fog:true});
+    const shI=new THREE.InstancedMesh(shaftG,shaftM,MN), gaI=new THREE.InstancedMesh(galG,shaftM,MN),
+          doI=new THREE.InstancedMesh(domeG,domeM,MN);
+    shI.name='minaret';gaI.name='minaret';doI.name='minaret';
+    const md=new THREE.Object3D(); let mk=0;
+    for(let mi=0;mi<MN;mi++){
+      const side=mi%2?1:-1, z=(L.len||1400)*(mi+0.5)/MN+rr(-40,40);
+      const x=side*((L.bankX||80)+rr(14,58));
+      const hh=rr(46,82), w=rr(0.52,0.86);
+      md.position.set(x,hh/2+2,z); md.scale.set(w,hh,w); md.updateMatrix(); shI.setMatrixAt(mk,md.matrix);
+      md.position.set(x,hh+2,z); md.scale.set(w,1,w); md.updateMatrix(); gaI.setMatrixAt(mk,md.matrix);
+      md.position.set(x,hh+2+1.1*w,z); md.scale.set(2.1*w,2.6*w,2.1*w); md.updateMatrix(); doI.setMatrixAt(mk,md.matrix);
+      mk++;
+    }
+    /* r137: حدّة شمس على الجنب اللي في وش الشمس — ميش نسخ واحد لكل المآذن. */
+    const rimG=new THREE.BoxGeometry(0.16,1,0.16);
+    const rimM=new THREE.MeshBasicMaterial({color:0xffd9a0,fog:true});
+    const rimI=new THREE.InstancedMesh(rimG,rimM,MN);
+    rimI.name='minaretRim';
+    for(let mi=0;mi<MN;mi++){
+      shI.getMatrixAt(mi,md.matrix); md.matrix.decompose(md.position,md.quaternion,md.scale);
+      md.position.x+=((SUN.x<0?-1:1)*md.scale.x*0.92);
+      md.scale.set(1,md.scale.y,1); md.rotation.set(0,0,0); md.updateMatrix();
+      rimI.setMatrixAt(mi,md.matrix);
+    }
+    rimI.count=MN;
+    shI.count=gaI.count=doI.count=mk;
+    g.add(shI); g.add(gaI); g.add(doI); g.add(rimI);
   }
   /* r131: كورنيش فاتح على سقف كل برج عريض + شبابيك مولّعة على الوش النهري — سحب واحد لكل نوع */
   if(towers.length){
@@ -886,8 +936,10 @@ function makeFelucca(){
   const bow=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,4),wood); bow.rotation.z=-Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(6,.7,0); g.add(bow);
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,13,6),wood); mast.position.set(-.6,7,0); g.add(mast);
   const yard=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,11.6,6),wood); yard.position.set(2.4,8.3,0); yard.rotation.z=2.64; g.add(yard);
-  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([7.4,5.6,0, -2.6,11.0,0, -1.4,2.6,0]),3)); sg.computeVertexNormals();
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([8.6,5.2,0, -2.9,11.4,0, -1.2,2.2,0]),3)); sg.computeVertexNormals();
   const sail=new THREE.Mesh(sg,white); g.add(sail);
+  const sg2=new THREE.BufferGeometry(); sg2.setAttribute('position',new THREE.BufferAttribute(new Float32Array([8.6,5.2,-0.06, -2.9,11.4,-0.06, -1.2,2.2,-0.06]),3)); sg2.computeVertexNormals();
+  const sail2=new THREE.Mesh(sg2,new THREE.MeshLambertMaterial({color:0xfff6e4,side:THREE.DoubleSide,emissive:0xb0a48c,emissiveIntensity:1.1})); g.add(sail2);
   const deck=new THREE.Mesh(new THREE.BoxGeometry(3.2,.5,2.6),new THREE.MeshLambertMaterial({color:0xc9b48c})); deck.position.set(-2.6,1.9,0); g.add(deck);
   return mergeGroup(g);
 }
@@ -1092,10 +1144,12 @@ function buildWorld(L){
      وكل صف بيمشي في اتجاه واحد بنفس السرعة فالخط يفضل مستقيم وهو بيتحرك. */
   const ROWX=Math.round(bank*0.46), ROWGAP=26, ROWSPD=1.6;
   for(let i=0;i<nBoat;i++){
-    const mi=Math.floor(r01()*makers.length), o=makers[mi](), s=r01()<.5?-1:1;
+    const mi0=Math.floor(r01()*makers.length), s=r01()<.5?-1:1;
+    /* r137: أقرب مركبين فلوكة بسدافها المثلث. السحب من التيار زي ما هو، الاختيار بس هو اللي بيتغيّر. */
+    const mi=(i<2)?0:mi0, o=makers[mi]();
     if(!BOATS_OLD){
       const row=i%2, k=Math.floor(i/2), sgn=row?1:-1;
-      o.position.set(sgn*ROWX,0,140+k*ROWGAP);
+      o.position.set(sgn*ROWX,0,250+k*ROWGAP);
       o.rotation.y=sgn>0?Math.PI/2:-Math.PI/2;
       o.userData={ph:rnd(0,TAU),base:o.position.y,spd:ROWSPD,dir:sgn>0?1:-1,axis:'z',dirx:0,kind:mi};
       o.userData.cr=6;
@@ -1107,6 +1161,11 @@ function buildWorld(L){
       wk.material.opacity=.55;
       wk.rotation.set(-Math.PI/2,0,0);
       wk.position.set(o.position.x,1.45,o.position.z); wk.renderOrder=5; worldRoot.add(wk); wakes.push(wk);
+      if(i===0){   /* r137: فلوكة قريبة على جنب — تملأ الركن من غير ما تبقى في وش الطيارة */
+        const f2=makeFelucca(); f2.position.set(-52,0,PL.z+78); f2.rotation.y=Math.PI*0.5;
+        f2.userData={ph:0.4,base:0,spd:0,dir:1,axis:'z',dirx:0,kind:0,cr:6};
+        worldRoot.add(f2); boats.push(f2);
+      }
       const rr=o.userData.cr*1.7;
       const shm=new THREE.Mesh(new THREE.PlaneGeometry(rr*2.2,rr*2.2),new THREE.MeshBasicMaterial({map:TX.glow,color:0x160b06,transparent:true,opacity:.5,depthWrite:false,fog:true}));
       shm.rotation.x=-Math.PI/2; shm.position.set(o.position.x,0.10,o.position.z); shm.renderOrder=4; worldRoot.add(shm); boatSh.push(shm);
@@ -1843,8 +1902,9 @@ function makeEnemyBoat(){
 }
 function makeEnemyPlane(){
   const g=new THREE.Group();
-  const body=new THREE.MeshLambertMaterial({color:0x7a3a3a}), wing=new THREE.MeshLambertMaterial({color:0x5e2b2b});
-  const dark=new THREE.MeshLambertMaterial({color:0x241a1e}), glass=new THREE.MeshLambertMaterial({color:0x1b3a4a,transparent:true,opacity:.9});
+  /* r137: العدو كان بيتغسل بلون النهر على البعد. الضباب بيتشال عنه. */
+  const body=new THREE.MeshLambertMaterial({color:0x6e2b2b,fog:false}), wing=new THREE.MeshLambertMaterial({color:0x4a1d1d,fog:false});
+  const dark=new THREE.MeshLambertMaterial({color:0x1d1518,fog:false}), glass=new THREE.MeshLambertMaterial({color:0x16303d,transparent:true,opacity:.9,fog:false});
   const fus=new THREE.Mesh(new THREE.CylinderGeometry(.95,.72,7.4,12),body); fus.rotation.x=Math.PI/2; g.add(fus);
   const nose=new THREE.Mesh(new THREE.ConeGeometry(.95,3.4,12),dark); nose.rotation.x=-Math.PI/2; nose.position.z=-5.2; g.add(nose);
   const can=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8,0,TAU,0,Math.PI/2),glass); can.position.set(0,.7,-1.4); can.scale.set(.85,.95,1.7); g.add(can);
@@ -2261,7 +2321,11 @@ function startLevel(i){
   G.lvl=i; const L=LEVELS[i];
   SKY_TOP.setHex(L.top); SKY_HOR.setHex(L.hor); SKY_MID.setHex(L.mid);
   if(skyMesh){ skyMesh.material.uniforms.top.value=SKY_TOP; skyMesh.material.uniforms.hor.value=SKY_HOR; skyMesh.material.uniforms.mid.value=SKY_MID; }
-  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR; waterMat.uniforms.topc.value=SKY_TOP; waterMat.uniforms.midc.value=SKY_MID;
+  /* r137: المية بتقرا نفس تلات ألوان السما، فلما السما اتغمّقت القاع بقى بُني. المية بتاخد
+     نسخة مدفوعة ناحية لون الأفق — الانعكاس يفضل دافي والسما تفضل غامقة. */
+  if(waterMat){ waterMat.uniforms.skyc.value=SKY_HOR;
+    waterMat.uniforms.topc.value=new THREE.Color().copy(SKY_TOP).lerp(SKY_HOR,0.55);
+    waterMat.uniforms.midc.value=new THREE.Color().copy(SKY_MID).lerp(SKY_HOR,0.42);
     const wp=WATERP[L.sky]||WATERP.cairo;
     waterMat.uniforms.deep.value.setHex(wp.deep); waterMat.uniforms.shal.value.setHex(wp.shal);
     waterMat.uniforms.fogc.value.setHex(wp.fog);

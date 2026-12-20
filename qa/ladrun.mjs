@@ -49,8 +49,18 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: URL_ });
   for (let i = 0; i < 600 && !events.includes('Page.loadEventFired'); i++) await sleep(100);
-  // the page builds its world after load; give it the same settle the gates assume
-  await sleep(1500);
+  // the page builds its world after load; wait until its API is actually there instead of guessing
+  const ready = `!!(window.__api && window.__api.G)`;
+  let ok = false;
+  for (let i = 0; i < 200; i++) {
+    try {
+      const r = await send('Runtime.evaluate', { expression: ready, returnByValue: true });
+      if (r.result && r.result.value) { ok = true; break; }
+    } catch (e) { }
+    await sleep(100);
+  }
+  if (!ok) { console.log('FAIL ladrun: the page never exposed window.__api'); process.exit(1); }
+  await sleep(500);
   const expr = fs.readFileSync(EXPRFILE, 'utf8');
   const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true });
   if (r.exceptionDetails) {

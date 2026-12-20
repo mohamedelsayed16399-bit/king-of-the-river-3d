@@ -25,7 +25,19 @@ await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
 async function arm(file, label) {
   await send('Page.navigate', { url: 'file://' + file });
-  await sleep(6500);
+  /* ممنوع تخمين مدة. الصفحة بتعرّف window.__api.G بعد ما تبني عالمها، والانتظار الثابت
+     (6500ms) كان بيكسب السباق على جهاز سريع ويخسره على جهاز بطيء — نفس فحص بيفشل
+     أو ينجح حسب الآلة. بنستنى الحالة نفسها، وبعد ٣٠ ثانية بنقول إن الفحص ماتشغّلش. */
+  let ready = false;
+  for (let i = 0; i < 300; i++) {
+    if (await ev("!!(window.__api && window.__api.G)")) { ready = true; break; }
+    await sleep(100);
+  }
+  if (!ready) {
+    console.log('GATES-DID-NOT-RUN input_test.mjs: the page never exposed window.__api.G in 30 s');
+    process.exit(2);
+  }
+  await sleep(300);
   /* الفحص مابيعتمدش على معدل الإطارات: بننده keySteer بنفسه عدد ثابت من المرات،
      فالنتيجة واحدة على أي جهاز. */
   await ev("window.__api.demo(0), window.__api.free(), 1"); await sleep(400);

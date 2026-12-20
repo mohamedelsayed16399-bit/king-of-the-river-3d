@@ -162,7 +162,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 </div></div>
 <!-- r139: build-stamped script URL - GitHub serves max-age=600 on every file, so an
      unversioned three.min.js can pair a new index.html with an old three for 10 minutes. -->
-<script src="three.min.js?v=r139-10-45"></script>
+<script src="three.min.js?v=r140-15-45"></script>
 <script>
 'use strict';
 const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
@@ -2323,8 +2323,11 @@ function updateCamera(dt){
 }
 
 /* ---------- المراحل ---------- */
+/* r140: طول المرحلة ١ من مكان واحد. 3000 كان بيخلي الزعيم عند ٥٣.٥ ث،
+   والقصر لـ2200 بيجيبه عند ~٣٩ ث عشان لاعب أول مرة يشوفه. */
+const LEN1=3000;   /* r140: level-1 length - the only place this number lives */
 const LEVELS=[
- {name:'كورنيش القاهرة',sub:'النيل من قلب القاهرة — العماير والجسور تحتك',len:3000,sky:'cairo',buildings:320,boats:22,
+ {name:'كورنيش القاهرة',sub:'النيل من قلب القاهرة — العماير والجسور تحتك',len:LEN1,sky:'cairo',buildings:320,boats:22,
   boss:{name:'بارجة النيل',hp:430},top:0x1b2f52,mid:0xb85f7a,hor:0xffab6a},
  {name:'الأقصر — البر الغربي',sub:'معابد وتماثيل على ضفتين — الزعيم أكبر',len:3300,sky:'luxor',buildings:110,boats:16,bankX:108,
   boss:{name:'قصر النيل العائم',hp:620},top:0x1d2450,mid:0x9c4a6e,hor:0xff9560},
@@ -2692,10 +2695,13 @@ let lastT=0,acc=0,started=false;
 let lastPhase='',warmFrames=0;
 function loop(ts){
   requestAnimationFrame(loop);
-  const rawDt=lastT?(ts-lastT)/1000:.016;
-  const dt=lastT?Math.min(.06,rawDt):.016; lastT=ts;
+  const rawDt=lastT?(ts-lastT)/1000:.016; lastT=ts;
   G.rawDt=rawDt; if(rawDt>0)G.fps=1/rawDt;
-  acc+=dt; let guard=0;
+  /* r140: fixed 1/60 physics steps driven by REAL elapsed time. Before this the raw dt was
+     clamped at 0.06 BEFORE accumulating, so a slow device ran the whole game slower than
+     real time (boss at 85s instead of 53.5s). Real accumulate + max 4 steps = real-time
+     down to 15 fps; below that the game slows, which is the device's limit. */
+  acc+=Math.min(.25,rawDt); let guard=0;
   while(acc>=1/60&&guard<4){ step(1/60); acc-=1/60; guard++; }
   if(acc>1/60)acc=0;
   if(G.phase!==lastPhase){ lastPhase=G.phase; warmFrames=3; }
@@ -2787,7 +2793,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r139 · 10:45';
+const BUILD='r140 · 15:45';
 const BSLUG=BUILD.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 try{
   const tag=document.querySelector('script[src^="three.min.js"]');

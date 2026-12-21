@@ -2,7 +2,7 @@
    بيشتغل على النسخة الحالية وعلى ذراع تحكم (السلوك القديم) — الذراع لازم يفشل،
    وإلا يبقى الفحص مش بيمسك حاجة. exit 1 لو فيه FAIL. */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const PORT = 9333;
 const files = process.argv.slice(2);
 const cur = files[0] || fileURLToPath(new URL('../index.html', import.meta.url));

@@ -162,7 +162,7 @@ h2{font-size:22px;color:#ffe0a3;margin-bottom:6px}
 </div></div>
 <!-- r139: build-stamped script URL - GitHub serves max-age=600 on every file, so an
      unversioned three.min.js can pair a new index.html with an old three for 10 minutes. -->
-<script src="three.min.js?v=r140-15-45"></script>
+<script src="three.min.js?v=r141-17-15"></script>
 <script>
 'use strict';
 const cv=document.getElementById('cv'), $=id=>document.getElementById(id);
@@ -400,6 +400,12 @@ const WATERP={
    المية بتقرا نفس التلات ألوان، فالفرق بيتقاس في نفس الكادر. */
 const SKY_TOP=new THREE.Color(0x101f3c), SKY_HOR=new THREE.Color(0xff9d5c), SKY_MID=new THREE.Color(0x7d3f63), FOG=new THREE.Color(0xc08060);
 const worldRoot=new THREE.Group();
+/* r141: حزم السحوبات — المراكب وخطوط الأثر وظلال التلامس كانت ~٢٠٣ سحب في الفريم، كل واحد ميش لوحده.
+   بنحزمهم في InstancedMesh بنفس الهندسة ونفس الخامة، والمصفوفة بتتكتب كل فريم من نفس التحويل
+   اللي اللعبة بتحسبه، فالشكل مايتغيّرش — العدد بس هو اللي ينزل. */
+const PACKS=[];
+const _pm4=new THREE.Matrix4(), _pv3=new THREE.Vector3();
+
 
 function initGL(){
   const stage=$('stage');
@@ -1131,8 +1137,37 @@ function lodRebuild(cam){
 
 /* ---------- بناء عالم المرحلة ---------- */
 let boats=[],wakes=[],bows=[],boatRefl=[],boatSh=[];
+function packStatic(name, items, geo, mat){
+  if(!items.length) return null;
+  const im=new THREE.InstancedMesh(geo, mat, items.length);
+  im.name=name; im.frustumCulled=false; im.castShadow=false; im.receiveShadow=false;
+  im.count=0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  worldRoot.add(im);
+  PACKS.push({mesh:im, items:items});
+  return im;
+}
+let _packStamp=0;
+/* المصفوفة بتتقرا من نفس الأوبجكت اللي اللعبة بتحرّكه — مفيش تحويل جديد بيتخترع هنا */
+function syncPacks(){
+  if(!PACKS.length) return;
+  _packStamp++;
+  for(let i=0;i<PACKS.length;i++){
+    const p=PACKS[i]; let n=0;
+    for(let j=0;j<p.items.length;j++){
+      const it=p.items[j], o=it.obj, ow=it.owner;
+      if(!o.visible) continue;
+      if(ow&&ow!==worldRoot&&ow.visible===false) continue;
+      if(ow&&ow!==worldRoot){ if(ow.__pk!==_packStamp){ ow.updateMatrixWorld(true); ow.__pk=_packStamp; } }
+      else o.updateMatrixWorld(true);
+      _pm4.copy(o.matrixWorld);
+      if(it.sx!==undefined) _pm4.scale(_pv3.set(it.sx,it.sy,1));
+      p.mesh.setMatrixAt(n++,_pm4);
+    }
+    p.mesh.count=n; p.mesh.instanceMatrix.needsUpdate=true;
+  }
+}
 function buildWorld(L){
-  while(worldRoot.children.length){ const c=worldRoot.children.pop(); }
+  while(worldRoot.children.length){ const c=worldRoot.children.pop(); } PACKS.length=0;
   boats=[]; wakes=[]; bows=[]; boatRefl=[]; boatSh=[]; LAMPW.length=0; LODM.length=0;   /* r133: boatRefl/boatSh كانوا بيتراكموا +٤٤ كل مرحلة ومحدش بيفرّغهم */
   const wtr=makeWater(); wtr.receiveShadow=false; wtr.castShadow=false; worldRoot.add(wtr);
   const banks=buildBanks(L); banks.traverse(o=>{ if(o.isMesh){o.receiveShadow=true; o.castShadow=true;} }); worldRoot.add(banks);
@@ -1265,6 +1300,72 @@ function buildWorld(L){
   /* البروكسي (انعكاس المدينة في المية) بره الحساب: انعكاسه بيتشاف من كادر مقلوب،
      فقصّه بكادر الكاميرا بيقطّع الانعكاس. عدّاده صغير (٤٦٤ نسخة) فمش فارق. */
   worldRoot.traverse(o=>{ if(o.isInstancedMesh&&o.visible&&o.name!=='cityProxy') regLOD(o, LODD[o.name]!==undefined?LODD[o.name]:LOD_FAR); });
+  /* r141: الحزم — المراكب بنوعها، خطوط الأثر، ظلال التلامس */
+  let packReport='';
+  try{
+    const kinds={};
+    boats.forEach(function(b){ const k=(b.userData&&b.userData.kind!==undefined)?b.userData.kind:-1; if(k<0)return; (kinds[k]=kinds[k]||[]).push(b); });
+    Object.keys(kinds).forEach(function(k){
+      const list=kinds[k]; if(list.length<3) return;
+      const nchild=list[0].children.length;
+      let allOk=list.every(function(b){ return b.children.length===nchild; });
+      if(allOk){ for(let j=0;j<nchild;j++){
+        const f=list[0].children[j];
+        allOk=allOk&&list.every(function(b){ const c=b.children[j];
+          return c.geometry&&f.geometry&&c.geometry.attributes.position.count===f.geometry.attributes.position.count
+            && c.material&&f.material&&c.material.type===f.material.type&&(!!c.material.map)===(!!f.material.map); });
+      } }
+      if(!allOk){ packReport+=' kind'+k+':skip'; return; }
+      for(let j=0;j<nchild;j++){
+        const f=list[0].children[j];
+        packStatic('boat_'+k+'_'+j, list.map(function(b){ return {obj:b.children[j], owner:b}; }), f.geometry, f.material);
+      }
+      list.forEach(function(b){ if(b.parent) b.parent.remove(b); });
+      packReport+=' kind'+k+':'+list.length+'x'+nchild;
+    });
+    /* الانعكاس في المية: نسخة من كل مركب، ٤٥ مجموعة و١٧٥ ميش — نفس الحكاية */
+    const rk={};
+    boatRefl.forEach(function(b){ const k=(b.userData&&b.userData.kind!==undefined)?b.userData.kind:-1; if(k<0)return; (rk[k]=rk[k]||[]).push(b); });
+    Object.keys(rk).forEach(function(k){
+      const list=rk[k]; if(list.length<3) return;
+      const nchild=list[0].children.length;
+      let allOk=list.every(function(b){ return b.children.length===nchild; });
+      if(allOk){ for(let j=0;j<nchild;j++){ const f=list[0].children[j];
+        allOk=allOk&&list.every(function(b){ const c=b.children[j];
+          return c.geometry&&f.geometry&&c.geometry.attributes.position.count===f.geometry.attributes.position.count
+            && c.material&&f.material&&c.material.type===f.material.type&&(!!c.material.map)===(!!f.material.map); }); } }
+      if(!allOk){ packReport+=' refl'+k+':skip'; return; }
+      for(let j=0;j<nchild;j++){ const f=list[0].children[j];
+        packStatic('refl_'+k+'_'+j, list.map(function(b){ return {obj:b.children[j], owner:b}; }), f.geometry, f.material); }
+      list.forEach(function(b){ if(b.parent) b.parent.remove(b); });
+      packReport+=' refl'+k+':'+list.length+'x'+nchild;
+    });
+    /* خطوط الأثر: نفس الهندسة ونفس الخامة بس متفرقة على ٤٤ ميش */
+    const wg={};
+    wakes.forEach(function(w){ if(!w.geometry||!w.geometry.parameters) return;
+      const p=w.geometry.parameters, m=w.material;
+      const key=[p.width,p.height,(m.color?m.color.getHexString():'0'),(m.opacity||1).toFixed(2),m.map?'t':'n'].join('_');
+      (wg[key]=wg[key]||{items:[],w:w,p:p}).items.push(w); });
+    Object.keys(wg).forEach(function(k,i){ const g=wg[k]; if(g.items.length<3) return;
+      packStatic('wakes_'+i, g.items.map(function(w){ return {obj:w, owner:w.parent, sx:g.p.width, sy:g.p.height}; }),
+        new THREE.PlaneGeometry(1,1), g.w.material);
+      g.items.forEach(function(w){ if(w.parent) w.parent.remove(w); });
+      packReport+=' wake'+i+':'+g.items.length;
+    });
+    /* ظلال التلامس: نفس الخامة، والمقاس في المصفوفة */
+    const sg={};
+    boatSh.forEach(function(s){ if(!s.geometry||!s.geometry.parameters) return;
+      const m=s.material; const key=[(m.color?m.color.getHexString():'0'),(m.opacity||1).toFixed(2),m.map?'t':'n',m.renderOrder||0].join('_');
+      (sg[key]=sg[key]||{items:[],w:s}).items.push(s); });
+    Object.keys(sg).forEach(function(k,i){ const g=sg[k]; if(g.items.length<3) return;
+      packStatic('shadows_'+i, g.items.map(function(s){ const p=s.geometry.parameters;
+          return {obj:s, owner:s.parent, sx:p.width, sy:p.height}; }),
+        new THREE.PlaneGeometry(1,1), g.w.material);
+      g.items.forEach(function(s){ if(s.parent) s.parent.remove(s); });
+      packReport+=' shadow'+i+':'+g.items.length;
+    });
+  }catch(e){ packReport='ERR '+e.message; }
+  window.__packs=packReport;
   lodDirty=true;
 }
 
@@ -2712,6 +2813,7 @@ function loop(ts){
     /* r136: إعادة حزم النسخ كل ما الكاميرا تتحرك ١٦ وحدة — مش كل فريم */
     if(lodOn&&(lodDirty||Math.abs(camera.position.z-lodZ)>16||Math.abs(camera.position.x-lodX)>8)){
       lodRebuild(camera); lodZ=camera.position.z; lodX=camera.position.x; lodDirty=false; }
+    syncPacks();
     renderer.render(scene,camera); }
 }
 
@@ -2793,7 +2895,7 @@ function runSim(){
 
 /* ---------- تشغيل ---------- */
 boot();
-const BUILD='r140 · 15:45';
+const BUILD='r141 · 17:15';
 const BSLUG=BUILD.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 try{
   const tag=document.querySelector('script[src^="three.min.js"]');

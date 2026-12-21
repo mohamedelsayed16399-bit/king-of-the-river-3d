@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 const PORT = 9333;
 const files = process.argv.slice(2);
-const cur = files[0] || '/downloads/king/index.html';
+const cur = files[0] || fileURLToPath(new URL('../index.html', import.meta.url));
 let src = readFileSync(cur, 'utf8');
 const NEWKS = `  s.x=lerp(s.x,x,.25); s.y=lerp(s.y,y,.25);\n  if(Math.abs(s.x)<0.002)s.x=0; if(Math.abs(s.y)<0.002)s.y=0;`;
 const OLDKS = `  if(x||y){ s.x=lerp(s.x,x,.25); s.y=lerp(s.y,y,.25); }`;

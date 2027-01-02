@@ -1,6 +1,6 @@
 // Service Worker — إصلاح أوفلاين 2026-12-27 (king-of-the-river-3d)
-const CACHE='king-of-the-river-3d-fix20261227-v1-ebe0095b';
-const CORE=["./", "./index.html", "./sw.js", "./manifest.json", "./icon-512.png", "./three.min.js"];
+const CACHE='king-of-the-river-3d-fix20261227-v1-ebe0095b-assets7';
+const CORE=["./hero3d.js","./assets3d/water/boat-sail-a.glb","./assets3d/water/boat-sail-b.glb","./assets3d/water/boat-row-small.glb","./assets3d/nature/palm-tree.glb","./assets3d/pirate/rocks-a.glb","./assets3d/water/Textures/colormap.png","./assets3d/pirate/Textures/colormap.png","./", "./index.html", "./sw.js", "./manifest.json", "./icon-512.png", "./three.min.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('king-of-the-river-3d-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
